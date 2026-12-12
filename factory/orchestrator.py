@@ -26,6 +26,16 @@ def read_repo_context() -> str:
                 context.append(f"--- FILE: {filename} ---\n{f.read()}\n")
     return "\n".join(context) if context else "Repository currently has no app.py."
 
+def run_ruff() -> tuple[bool, str]:
+    """Executes ruff linter in a subprocess and returns (passed, output_log)."""
+    result = subprocess.run(
+        [sys.executable, "-m", "ruff", "check", "src", "app.py", "tests"],
+        capture_output=True,
+        text=True
+    )
+    output = (result.stdout + "\n" + result.stderr).strip()
+    return result.returncode == 0, output
+
 def run_pytest() -> tuple[bool, str]:
     """Executes pytest in a subprocess and returns (passed, output_log)."""
     result = subprocess.run(
@@ -99,8 +109,17 @@ def run_pipeline():
         with open("tests/test_app.py", "w", encoding="utf-8") as f:
             f.write(code_out.test_code)
 
-        # Real Pytest Execution Gate
-        print("🧪 [3a/5] Running automated pytest suite...")
+        # Gate A: Automated Ruff Linting
+        print("🧹 [3a/5] Running automated ruff linter...")
+        lint_passed, lint_log = run_ruff()
+        if not lint_passed:
+            feedback = f"Ruff linting failed! Fix these style/import issues:\n{lint_log}"
+            print(f"   ❌ Ruff Failed:\n{lint_log}")
+            continue
+        print("   ✅ Ruff Linting Passed!")
+
+        # Gate B: Real Pytest Execution Gate
+        print("🧪 [3b/5] Running automated pytest suite...")
         tests_passed, pytest_log = run_pytest()
         if not tests_passed:
             feedback = f"Pytest failed! Fix the code or tests based on this log:\n{pytest_log}"

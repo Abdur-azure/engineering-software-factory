@@ -91,10 +91,11 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run Automated Pytest Suite with Coverage
+      - name: Run Automated Ruff Linter & Pytest Coverage
         env:
           PYTHONPATH: .
         run: |
+          ruff check src app.py tests
           pytest -v --cov=src --cov=app --cov-report=term-missing --cov-fail-under=70 | tee pytest_report.txt
           echo "## 🧪 Pytest & Code Coverage Report" >> $GITHUB_STEP_SUMMARY
           echo '```text' >> $GITHUB_STEP_SUMMARY

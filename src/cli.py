@@ -2,9 +2,10 @@
 CLI prompt helpers and menu handlers for Personal Expense Tracker.
 """
 
-from datetime import datetime
 import sys
+from datetime import datetime
 from typing import Optional
+
 from src.tracker import ExpenseTracker
 
 

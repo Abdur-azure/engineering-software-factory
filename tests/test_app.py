@@ -1,8 +1,7 @@
-import sys
 import pytest
-from src.tracker import ExpenseTracker
-from src.cli import handle_view_expenses, handle_delete_expense, main
 import src.storage as storage
+from src.cli import handle_delete_expense, handle_view_expenses, main
+from src.tracker import ExpenseTracker
 
 
 @pytest.fixture
