@@ -14,3 +14,6 @@ factory.qr.png
 
 #Autonomous agent files
 .pr_meta.json
+
+coverage.json
+.coverage
