@@ -12,9 +12,15 @@ client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 MODEL = "gemini-3.5-flash"
 
 def read_repo_context() -> str:
-    """Reads existing Python files, tests, and README to give agents full context."""
+    """Reads app.py, all modules in src/, tests, and README to give agents full context."""
+    files_to_read = ["app.py", "tests/test_app.py", "README.md"]
+    if os.path.exists("src"):
+        for fname in sorted(os.listdir("src")):
+            if fname.endswith(".py"):
+                files_to_read.append(f"src/{fname}")
+
     context = []
-    for filename in ["app.py", "tests/test_app.py", "README.md"]:
+    for filename in files_to_read:
         if os.path.exists(filename):
             with open(filename, "r", encoding="utf-8") as f:
                 context.append(f"--- FILE: {filename} ---\n{f.read()}\n")
@@ -48,13 +54,13 @@ def run_pipeline():
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
             response_schema=FeatureSpec,
-            system_instruction="You are a pragmatic Staff Software Architect. Keep scope focused to a single Python file."
+            system_instruction="You are a pragmatic Staff Software Architect. Keep business logic in src/tracker.py, storage in src/storage.py, CLI menus in src/cli.py, and keep app.py as a clean entry point."
         ),
     )
     spec = FeatureSpec.model_validate_json(spec_resp.text)
-    print(f"   ↳ Selected Task [{spec.task_type}]: {spec.title} -> Target: {spec.target_file}")
+    print(f"   ↳ Selected Task [{spec.task_type}]: {spec.title} -> Targets: {', '.join(spec.target_files)}")
 
-        # --- AGENT 2 & 3: CODER <-> PYTEST GATE <-> QA REVIEWER LOOP ---
+    # --- AGENT 2 & 3: CODER <-> PYTEST GATE <-> QA REVIEWER LOOP ---
     feedback = ""
     code_out = None
     os.makedirs("tests", exist_ok=True)
@@ -73,17 +79,21 @@ def run_pipeline():
                 response_mime_type="application/json",
                 response_schema=CodeOutput,
                 system_instruction=(
-                    "Write clean, runnable Python code and thorough pytest unit tests in test_code. "
-                    "In tests/test_app.py, import directly from app (e.g., 'from app import ExpenseTracker') "
+                    "Write clean, runnable Python code across the target files and thorough pytest unit tests in test_code. "
+                    "Import from the exact module paths created (e.g., 'from src.tracker import ExpenseTracker' or 'from app import main') "
                     "and use tmp_path for file I/O tests so tests never pollute the working directory."
                 )
             ),
         )
         code_out = CodeOutput.model_validate_json(code_resp.text)
 
-        # Write candidate files to disk so pytest can run them
-        with open(code_out.file_path, "w", encoding="utf-8") as f:
-            f.write(code_out.updated_code)
+        # Write all candidate files to disk so pytest can run them
+        for change in code_out.changes:
+            parent = os.path.dirname(change.file_path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            with open(change.file_path, "w", encoding="utf-8") as f:
+                f.write(change.updated_code)
         with open("tests/test_app.py", "w", encoding="utf-8") as f:
             f.write(code_out.test_code)
 
@@ -96,11 +106,13 @@ def run_pipeline():
             continue
         print("   ✅ Pytest Suite Passed!")
 
+        all_proposed_code = "\n\n".join(f"--- {c.file_path} ---\n{c.updated_code}" for c in code_out.changes)
+
         # AI QA Reviewer Agent
         print("🔍 [3b/5] QA Reviewer auditing code & tests...")
         qa_resp = client.models.generate_content(
             model=MODEL,
-            contents=f"Spec:\n{spec.model_dump_json()}\n\nProposed Code:\n{code_out.updated_code}\n\nTests:\n{code_out.test_code}",
+            contents=f"Spec:\n{spec.model_dump_json()}\n\nProposed Code:\n{all_proposed_code}\n\nTests:\n{code_out.test_code}",
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 response_schema=ReviewResult,
@@ -126,7 +138,7 @@ def run_pipeline():
         contents=(
             f"Update this README.md to document the new change cleanly without removing existing architecture diagrams.\n\n"
             f"Change Summary: {code_out.summary_of_changes}\n"
-            f"New Code:\n{code_out.updated_code}\n\n"
+            f"New Code:\n{all_proposed_code}\n\n"
             f"Existing README:\n{current_readme}"
         ),
         config=types.GenerateContentConfig(
@@ -136,17 +148,20 @@ def run_pipeline():
     with open("README.md", "w", encoding="utf-8") as f:
         f.write(doc_resp.text.strip() + "\n")
 
-        # Save rich PR metadata with file-level breakdown for GitHub Actions
+    # Save rich PR metadata with file-level breakdown for GitHub Actions
+    changed_files_md = "\n".join(f"- **`{c.file_path}`**" for c in code_out.changes)
     pr_body = (
         f"### 🎯 Rationale\n{spec.rationale}\n\n"
         f"### 📂 File-Level Changes\n"
-        f"- **`{code_out.file_path}`**: {code_out.summary_of_changes}\n"
+        f"{changed_files_md}\n"
         f"- **`tests/test_app.py`**: Added/updated automated pytest coverage for `{spec.title}`.\n"
         f"- **`README.md`**: Updated documentation and CLI reference.\n\n"
+        f"### 📝 Summary\n{code_out.summary_of_changes}\n\n"
         f"### ✅ Verification\n"
         f"- Automated `pytest` suite passed\n"
         f"- QA Reviewer Agent approved"
     )
+    
     with open(".pr_meta.json", "w", encoding="utf-8") as f:
         json.dump({"title": f"🤖 [{spec.task_type}] {spec.title}", "body": pr_body}, f)
 
