@@ -1,8 +1,8 @@
 # 🏭 Enterprise Software Factory v4.2
 
-> **Net Output:** `1 (one) poteto` 🥔 | **Rigor Score:** `99.4%`
+> **Net Output:** `1 (one) poteto` 🥔 | **Rigor Score:** `99.4%` | **Telemetry:** Real-time Gemini API Token & Execution Timing Metrics
 
-A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-2.5-flash`) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes a local **Personal Expense & Budget Tracker CLI** for managing software factory operational expenses!
+A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes a local **Personal Expense & Budget Tracker CLI** for managing software factory operational expenses, complete with **Execution Timing & Token Usage Telemetry** for all multi-agent factory orchestration!
 
 ---
 
@@ -53,6 +53,50 @@ flowchart TD
 
 ---
 
+## 🤖 Multi-Agent Orchestrator & Telemetry (`factory/orchestrator.py`)
+
+The software factory operates via an autonomous 5-stage agent loop powered by Google's `google-genai` SDK:
+
+1. **Product Scout & Architect**: Audits codebase or GitHub issues to formulate structured `FeatureSpec` JSON schemas.
+2. **Coder Agent**: Writes Python domain code and generates unit tests for `tests/test_app.py`.
+3. **Automated Quality Gates & QA Reviewer**:
+   * **Ruff Linter Gate**: Auto-fixes code layout and flags syntax errors.
+   * **Pytest Test Suite Gate**: Executes unit tests in an isolated sub-process.
+   * **QA Reviewer Agent**: Evaluates proposed code against the spec to approve or reject with feedback.
+4. **Documentation Maintainer Agent**: Automatically updates `README.md` without modifying critical architecture diagrams.
+5. **PR Metadata & Telemetry Exporter**: Emits formatted summaries and writes structured `.pr_meta.json` metadata for CI/CD automation.
+
+### ⏱️ Token Usage & Execution Timing Tracking
+
+`factory/orchestrator.py` records complete pipeline timing and aggregates API token usage across all LLM requests:
+
+* **`extract_tokens(resp)`**: Extracts prompt, candidate, and total token counters from Gemini API response `usage_metadata` objects with resilient property fallbacks (`prompt_token_count`/`input_token_count` and `candidates_token_count`/`output_token_count`).
+* **Terminal Summary Block**: Emits a formatted metrics summary upon pipeline completion:
+  ```text
+  =================== PIPELINE EXECUTION SUMMARY ===================
+  Total Execution Time: 12.45 seconds
+  Token Usage Breakdown:
+    - Input/Prompt Tokens:     4120
+    - Output/Candidate Tokens: 1250
+    - Total Tokens:            5370
+  ==================================================================
+  ```
+* **Rich Metadata File (`.pr_meta.json`)**: Exports execution runtime in seconds and token metrics along with auto-generated Markdown pull request bodies:
+  ```json
+  {
+    "title": "🤖 [Feature] Enhanced Telemetry",
+    "body": "...",
+    "execution_time_seconds": 12.45,
+    "token_usage": {
+      "prompt_tokens": 4120,
+      "candidate_tokens": 1250,
+      "total_tokens": 5370
+    }
+  }
+  ```
+
+---
+
 ## 💳 Personal Expense & Budget Tracker CLI (`app.py`)
 
 A modular interactive command-line tool built to log spending, track category budget limits, monitor spending progress, filter history, delete expense entries, and export expense records to CSV.
@@ -64,18 +108,21 @@ The expense tracker features a clean separation of concerns split into dedicated
 ```text
 enterprise-software-factory/
 ├── app.py              # Lightweight entry point calling src.cli.main()
+├── factory/
+│   ├── orchestrator.py # Multi-agent workflow orchestrator with Gemini token telemetry
+│   └── schemas.py      # Pydantic schemas for FeatureSpec, CodeOutput, and ReviewResult
 ├── src/
 │   ├── __init__.py     # Package initialization
 │   ├── storage.py      # Data persistence logic (JSON file load/save & CSV export)
 │   ├── tracker.py      # Core business logic & ExpenseTracker class
 │   └── cli.py          # Interactive CLI prompts, menu handlers, and main program loop
 └── tests/
-    └── test_app.py     # Unit test suite importing directly from src
+    └── test_app.py     # Comprehensive test suite mocking API calls and checking domain features
 ```
 
 ### Key Features
 
-* **Modular Package Architecture**: Persistence (`src/storage.py`), domain logic (`src/tracker.py`), and user interface routines (`src/cli.py`) are strictly decoupled.
+* **Modular Package Architecture**: Persistence (`src/storage.py`), domain logic (`src/tracker.py`), user interface routines (`src/cli.py`), and AI orchestrators (`factory/orchestrator.py`) are strictly decoupled.
 * **Expense Logging**: Record spending amounts, standardized categories, custom dates, and optional descriptions.
 * **Expense Deletion**: Remove recorded expenses by selecting from a numbered history table with automatic bounds checking and JSON persistence.
 * **Category Budgeting**: Set monthly spending limits per category to track budget allocation.
@@ -130,8 +177,11 @@ Encapsulates domain logic for expenses and budget management:
 #### `src.cli`
 Contains CLI input prompt helpers (`prompt_positive_float`, `prompt_date`, `prompt_string`), option handlers (`handle_add_expense`, `handle_delete_expense`, `handle_set_budget`, `handle_view_summary`, `handle_view_expenses`, `handle_export_csv`), and the primary menu loop (`main()`).
 
-#### `app.py`
-Lightweight application entry point that invokes `src.cli.main()`.
+#### `factory.orchestrator`
+Contains multi-agent automation routines:
+* `extract_tokens(resp)`: Safe token extraction from Gemini API response metadata.
+* `generate_with_retry(contents, config)`: Call wrappers with exponential backoff on rate limits (`429`, `500`, `503`) and automatic fallback across model tiers.
+* `run_pipeline()`: End-to-end execution loop generating code, running lint/pytest gates, tracking execution time & tokens, and emitting `.pr_meta.json`.
 
 ---
 
@@ -167,10 +217,14 @@ Lightweight application entry point that invokes `src.cli.main()`.
    ```bash
    pytest -v
    ```
+   *Note: Test suite includes comprehensive unit tests mocking Gemini API calls (`genai.Client`) so live API requests are never issued during testing.*
 
-6. **Run the application**
+6. **Run the Factory Orchestrator Pipeline**
+   ```bash
+   python factory/orchestrator.py
+   ```
 
-   * **Launch the Expense Tracker CLI**:
-     ```bash
-     python app.py
-     ```
+7. **Launch the Expense Tracker CLI**
+   ```bash
+   python app.py
+   ```

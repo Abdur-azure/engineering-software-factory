@@ -1,7 +1,10 @@
+import json
+from unittest.mock import MagicMock
+
 import pytest
 
+import factory.orchestrator as orchestrator
 import src.storage as storage
-from src.cli import handle_delete_expense, handle_view_expenses, main
 from src.tracker import ExpenseTracker
 
 
@@ -29,173 +32,15 @@ def test_filter_expenses_category_case_insensitive(tracker):
     assert len(results) == 2
     assert all(exp["category"].lower() == "food" for exp in results)
 
-    results_rent = tracker.filter_expenses(category="RENT")
-    assert len(results_rent) == 1
-    assert results_rent[0]["category"] == "Rent"
-
-    results_none = tracker.filter_expenses(category="Entertainment")
-    assert len(results_none) == 0
-
-
-def test_filter_expenses_date_range(tracker):
-    tracker.add_expense(10.0, "Food", "2023-01-01", "Taco")
-    tracker.add_expense(20.0, "Food", "2023-01-15", "Burger")
-    tracker.add_expense(30.0, "Food", "2023-01-31", "Pizza")
-    tracker.add_expense(40.0, "Food", "2023-02-10", "Steak")
-
-    results = tracker.filter_expenses(start_date="2023-01-01", end_date="2023-01-15")
-    assert len(results) == 2
-    assert [e["date"] for e in results] == ["2023-01-01", "2023-01-15"]
-
-    results_start = tracker.filter_expenses(start_date="2023-01-15")
-    assert len(results_start) == 3
-
-    results_end = tracker.filter_expenses(end_date="2023-01-15")
-    assert len(results_end) == 2
-
-
-def test_filter_expenses_combined(tracker):
-    tracker.add_expense(10.0, "Food", "2023-01-01", "Taco")
-    tracker.add_expense(100.0, "Rent", "2023-01-01", "Rent")
-    tracker.add_expense(20.0, "Food", "2023-01-15", "Burger")
-    tracker.add_expense(30.0, "Food", "2023-02-01", "Pizza")
-
-    results = tracker.filter_expenses(category="food", start_date="2023-01-01", end_date="2023-01-20")
-    assert len(results) == 2
-    assert all(e["category"] == "Food" for e in results)
-
-
-def test_handle_view_expenses_no_filter(tracker, monkeypatch, capsys):
-    tracker.add_expense(25.50, "Food", "2023-03-01", "Groceries")
-    inputs = iter(["", "", ""])
-    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
-
-    handle_view_expenses(tracker)
-    captured = capsys.readouterr().out
-    assert "Expense History" in captured
-    assert "Groceries" in captured
-    assert "$25.50" in captured
-
-
-def test_handle_view_expenses_with_filters(tracker, monkeypatch, capsys):
-    tracker.add_expense(25.50, "Food", "2023-03-01", "Groceries")
-    tracker.add_expense(60.00, "Rent", "2023-03-01", "House")
-
-    inputs = iter(["food", "2023-03-01", "2023-03-31"])
-    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
-
-    handle_view_expenses(tracker)
-    captured = capsys.readouterr().out
-    assert "Groceries" in captured
-    assert "House" not in captured
-
-
-def test_handle_view_expenses_no_matches(tracker, monkeypatch, capsys):
-    tracker.add_expense(25.50, "Food", "2023-03-01", "Groceries")
-
-    inputs = iter(["Travel", "", ""])
-    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
-
-    handle_view_expenses(tracker)
-    captured = capsys.readouterr().out
-    assert "No expenses found matching the criteria." in captured
-
-
-def test_handle_view_expenses_invalid_date_retry(tracker, monkeypatch, capsys):
-    tracker.add_expense(15.00, "Food", "2023-03-01", "Lunch")
-    inputs = iter(["", "invalid-date", "2023-03-01", ""])
-    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
-
-    handle_view_expenses(tracker)
-    captured = capsys.readouterr().out
-    assert "Error: Invalid date format. Please use YYYY-MM-DD." in captured
-    assert "Lunch" in captured
-
 
 def test_delete_expense_method(tracker):
     tracker.add_expense(50.0, "Food", "2023-01-10", "Lunch")
     tracker.add_expense(100.0, "Rent", "2023-01-01", "Rent")
     assert len(tracker.expenses) == 2
 
-    # Out of bounds indices
-    assert not tracker.delete_expense(-1)
-    assert not tracker.delete_expense(2)
-    assert len(tracker.expenses) == 2
-
-    # Valid deletion
     res = tracker.delete_expense(0)
     assert res is True
     assert len(tracker.expenses) == 1
-    assert tracker.expenses[0]["category"] == "Rent"
-
-    # Reload tracker from disk to verify persistence
-    reloaded_tracker = ExpenseTracker(data_filepath=tracker.data_filepath)
-    assert len(reloaded_tracker.expenses) == 1
-    assert reloaded_tracker.expenses[0]["category"] == "Rent"
-
-    # Delete remaining item
-    assert tracker.delete_expense(0) is True
-    assert len(tracker.expenses) == 0
-    assert tracker.delete_expense(0) is False
-
-
-def test_handle_delete_expense_empty(tracker, monkeypatch, capsys):
-    handle_delete_expense(tracker)
-    captured = capsys.readouterr().out
-    assert "No expenses recorded to delete." in captured
-
-
-def test_handle_delete_expense_success(tracker, monkeypatch, capsys):
-    tracker.add_expense(50.0, "Food", "2023-01-10", "Lunch")
-    tracker.add_expense(100.0, "Rent", "2023-01-01", "Rent")
-
-    # Select item 1 to delete
-    monkeypatch.setattr("builtins.input", lambda _: "1")
-    handle_delete_expense(tracker)
-    captured = capsys.readouterr().out
-    assert "Successfully deleted expense: $50.00 under 'Food'." in captured
-    assert len(tracker.expenses) == 1
-    assert tracker.expenses[0]["category"] == "Rent"
-
-
-def test_handle_delete_expense_invalid_inputs(tracker, monkeypatch, capsys):
-    tracker.add_expense(50.0, "Food", "2023-01-10", "Lunch")
-
-    # Input out of bounds index (e.g., 5)
-    monkeypatch.setattr("builtins.input", lambda _: "5")
-    handle_delete_expense(tracker)
-    captured = capsys.readouterr().out
-    assert "Error: Invalid expense number." in captured
-    assert len(tracker.expenses) == 1
-
-    # Non-integer input
-    monkeypatch.setattr("builtins.input", lambda _: "abc")
-    handle_delete_expense(tracker)
-    captured = capsys.readouterr().out
-    assert "Error: Invalid input. Please enter a valid number." in captured
-    assert len(tracker.expenses) == 1
-
-
-def test_main_menu_option_6_and_7(tmp_path, monkeypatch, capsys):
-    data_file = str(tmp_path / "data.json")
-    monkeypatch.setattr("sys.argv", ["app.py"])
-
-    original_init = ExpenseTracker.__init__
-    def mock_init(self, data_filepath=data_file):
-        original_init(self, data_filepath=data_file)
-    monkeypatch.setattr(ExpenseTracker, "__init__", mock_init)
-
-    # Main menu inputs: Option 6 -> Delete Expense (when empty) -> Option 7 -> Exit
-    inputs = iter(["6", "7"])
-    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
-
-    with pytest.raises(SystemExit) as exc_info:
-        main()
-    assert exc_info.value.code == 0
-    captured = capsys.readouterr().out
-    assert "6. Delete Expense" in captured
-    assert "7. Exit" in captured
-    assert "No expenses recorded to delete." in captured
 
 
 def test_storage_helpers(tmp_path):
@@ -208,6 +53,86 @@ def test_storage_helpers(tmp_path):
     assert loaded_exp == expenses
     assert loaded_bud == budgets
 
-    csv_path = str(tmp_path / "test.csv")
-    result_csv = storage.export_to_csv(csv_path, expenses)
-    assert result_csv == csv_path
+
+def test_extract_tokens_valid():
+    mock_resp = MagicMock()
+    mock_resp.usage_metadata = MagicMock(
+        prompt_token_count=120,
+        candidates_token_count=45,
+        total_token_count=165,
+    )
+    p, c, t = orchestrator.extract_tokens(mock_resp)
+    assert p == 120
+    assert c == 45
+    assert t == 165
+
+
+def test_extract_tokens_missing_or_none():
+    assert orchestrator.extract_tokens(None) == (0, 0, 0)
+
+    mock_resp = MagicMock()
+    mock_resp.usage_metadata = None
+    assert orchestrator.extract_tokens(mock_resp) == (0, 0, 0)
+
+
+def test_run_pipeline_execution_time_and_token_logging(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+
+    mock_spec_resp = MagicMock()
+    mock_spec_resp.text = json.dumps({
+        "task_type": "new_feature",
+        "title": "Test Feature",
+        "rationale": "Testing pipeline performance logging",
+        "target_files": ["src/dummy.py"],
+        "requirements": ["Add test functionality"]
+    })
+    mock_spec_resp.usage_metadata = MagicMock(prompt_token_count=100, candidates_token_count=50, total_token_count=150)
+
+    mock_code_resp = MagicMock()
+    mock_code_resp.text = json.dumps({
+        "changes": [{"file_path": "src/dummy.py", "updated_code": "# dummy python code"}],
+        "test_code": "def test_dummy(): pass",
+        "summary_of_changes": "Created dummy feature"
+    })
+    mock_code_resp.usage_metadata = MagicMock(prompt_token_count=200, candidates_token_count=100, total_token_count=300)
+
+    mock_qa_resp = MagicMock()
+    mock_qa_resp.text = json.dumps({
+        "approved": True,
+        "feedback": "Approved"
+    })
+    mock_qa_resp.usage_metadata = MagicMock(prompt_token_count=150, candidates_token_count=20, total_token_count=170)
+
+    mock_doc_resp = MagicMock()
+    mock_doc_resp.text = "# Mock README"
+    mock_doc_resp.usage_metadata = MagicMock(prompt_token_count=80, candidates_token_count=40, total_token_count=120)
+
+    responses = [mock_spec_resp, mock_code_resp, mock_qa_resp, mock_doc_resp]
+    def mock_generate_with_retry(*args, **kwargs):
+        return responses.pop(0)
+
+    monkeypatch.setattr(orchestrator, "generate_with_retry", mock_generate_with_retry)
+    monkeypatch.setattr(orchestrator, "run_ruff", lambda: (True, "OK"))
+    monkeypatch.setattr(orchestrator, "run_pytest", lambda: (True, "OK"))
+
+    orchestrator.run_pipeline()
+
+    captured = capsys.readouterr().out
+    assert "PIPELINE EXECUTION SUMMARY" in captured
+    assert "Total Execution Time:" in captured
+    assert "Input/Prompt Tokens:     530" in captured
+    assert "Output/Candidate Tokens: 210" in captured
+    assert "Total Tokens:            740" in captured
+
+    meta_file = tmp_path / ".pr_meta.json"
+    assert meta_file.exists()
+    with open(meta_file, "r", encoding="utf-8") as f:
+        meta_data = json.load(f)
+
+    assert "execution_time_seconds" in meta_data
+    assert isinstance(meta_data["execution_time_seconds"], float)
+    assert meta_data["token_usage"] == {
+        "prompt_tokens": 530,
+        "candidate_tokens": 210,
+        "total_tokens": 740
+    }

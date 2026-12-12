@@ -7,11 +7,37 @@ import time
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
-from schemas import CodeOutput, FeatureSpec, ReviewResult
+
+try:
+    from factory.schemas import CodeOutput, FeatureSpec, ReviewResult
+except ImportError:
+    from schemas import CodeOutput, FeatureSpec, ReviewResult
 
 load_dotenv(override=True)
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 MODELS = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"]
+
+
+def extract_tokens(resp) -> tuple[int, int, int]:
+    """Extracts (prompt_tokens, candidate_tokens, total_tokens) from a Gemini API response."""
+    usage = getattr(resp, "usage_metadata", None)
+    if not usage:
+        return 0, 0, 0
+
+    prompt = getattr(usage, "prompt_token_count", None)
+    if prompt is None:
+        prompt = getattr(usage, "input_token_count", None) or 0
+
+    candidates = getattr(usage, "candidates_token_count", None)
+    if candidates is None:
+        candidates = getattr(usage, "output_token_count", None) or 0
+
+    total = getattr(usage, "total_token_count", None)
+    if total is None:
+        total = int(prompt) + int(candidates)
+
+    return int(prompt), int(candidates), int(total)
+
 
 def generate_with_retry(contents: str, config: types.GenerateContentConfig):
     """Calls Gemini with exponential backoff and model fallback on 503/429 spikes."""
@@ -54,6 +80,7 @@ def read_repo_context() -> str:
                 context.append(f"--- FILE: {filename} ---\n{f.read()}\n")
     return "\n".join(context) if context else "Repository currently has no app.py."
 
+
 def run_ruff() -> tuple[bool, str]:
     """Auto-fixes trivial lint issues and checks for remaining errors."""
     result = subprocess.run(
@@ -65,6 +92,7 @@ def run_ruff() -> tuple[bool, str]:
     output = (result.stdout + "\n" + result.stderr).strip()
     return result.returncode == 0, output
 
+
 def run_pytest() -> tuple[bool, str]:
     """Executes pytest in a subprocess and returns (passed, output_log)."""
     result = subprocess.run(
@@ -75,12 +103,24 @@ def run_pytest() -> tuple[bool, str]:
     output = (result.stdout + "\n" + result.stderr).strip()
     return result.returncode == 0, output
 
+
 def run_pipeline():
+    start_time = time.time()
+    total_prompt_tokens = 0
+    total_candidate_tokens = 0
+    total_tokens = 0
+
+    def track_tokens(resp):
+        nonlocal total_prompt_tokens, total_candidate_tokens, total_tokens
+        p, c, t = extract_tokens(resp)
+        total_prompt_tokens += p
+        total_candidate_tokens += c
+        total_tokens += t
+
     repo_context = read_repo_context()
     issue_title = os.getenv("ISSUE_TITLE", "").strip()
     issue_body = os.getenv("ISSUE_BODY", "").strip()
     issue_number = os.getenv("ISSUE_NUMBER", "").strip()
-
 
     # --- AGENT 1: PRODUCT SCOUT & ARCHITECT ---
     print("🕵️ [1/5] Product Scout & Architect analyzing repository...")
@@ -95,13 +135,13 @@ def run_pipeline():
             response_mime_type="application/json",
             response_schema=FeatureSpec,
             system_instruction=(
-              "You are a pragmatic Staff Software Architect. "
-              "For application features, keep business logic in src/tracker.py, storage in src/storage.py, CLI menus in src/cli.py, and app.py as a clean entry point. "
-              "Only modify files in factory/ (such as factory/orchestrator.py or factory/schemas.py) when explicitly requested by a GitHub Issue."
-          )
-
+                "You are a pragmatic Staff Software Architect. "
+                "For application features, keep business logic in src/tracker.py, storage in src/storage.py, CLI menus in src/cli.py, and app.py as a clean entry point. "
+                "Only modify files in factory/ (such as factory/orchestrator.py or factory/schemas.py) when explicitly requested by a GitHub Issue."
+            )
         ),
     )
+    track_tokens(spec_resp)
     spec = FeatureSpec.model_validate_json(spec_resp.text)
     print(f"   ↳ Selected Task [{spec.task_type}]: {spec.title} -> Targets: {', '.join(spec.target_files)}")
 
@@ -123,13 +163,14 @@ def run_pipeline():
                 response_mime_type="application/json",
                 response_schema=CodeOutput,
                 system_instruction=(
-                  "Write clean, runnable Python code across the target files and thorough pytest unit tests in test_code. "
-                  "Import from the exact module paths created (e.g., 'from src.tracker import ExpenseTracker'). "
-                  "If modifying factory/orchestrator.py, mock 'genai.Client' in tests so pytest never makes live API calls. "
-                  "Use tmp_path for file I/O tests so tests never pollute the working directory."
-              )
+                    "Write clean, runnable Python code across the target files and thorough pytest unit tests in test_code. "
+                    "Import from the exact module paths created (e.g., 'from src.tracker import ExpenseTracker'). "
+                    "If modifying factory/orchestrator.py, mock 'genai.Client' in tests so pytest never makes live API calls. "
+                    "Use tmp_path for file I/O tests so tests never pollute the working directory."
+                )
             ),
         )
+        track_tokens(code_resp)
         code_out = CodeOutput.model_validate_json(code_resp.text)
 
         # Write all candidate files to disk so pytest can run them
@@ -172,6 +213,7 @@ def run_pipeline():
                 system_instruction="You are a strict QA Engineer. Approve only if all requirements are met and tests verify the feature."
             ),
         )
+        track_tokens(qa_resp)
         review = ReviewResult.model_validate_json(qa_resp.text)
         if review.approved:
             print("   ✅ QA Gate Approved!")
@@ -181,7 +223,6 @@ def run_pipeline():
             print(f"   ⚠️ QA Rejected: {feedback}")
     else:
         raise RuntimeError(f"Pipeline failed QA/Pytest gates after 3 attempts. Last feedback: {feedback}")
-
 
     # --- AGENT 4: DOC MAINTAINER ---
     print("📝 [4/5] Doc Maintainer updating README.md...")
@@ -197,8 +238,20 @@ def run_pipeline():
             system_instruction="Output ONLY raw Markdown content for README.md. Do not include conversational intros, explanations, or markdown code fences wrapping the whole document."
         ),
     )
+    track_tokens(doc_resp)
     with open("README.md", "w", encoding="utf-8") as f:
         f.write(doc_resp.text.strip() + "\n")
+
+    elapsed_time = round(time.time() - start_time, 2)
+
+    # Print summary block
+    print("\n=================== PIPELINE EXECUTION SUMMARY ===================")
+    print(f"Total Execution Time: {elapsed_time:.2f} seconds")
+    print("Token Usage Breakdown:")
+    print(f"  - Input/Prompt Tokens:     {total_prompt_tokens}")
+    print(f"  - Output/Candidate Tokens: {total_candidate_tokens}")
+    print(f"  - Total Tokens:            {total_tokens}")
+    print("==================================================================\n")
 
     # Save rich PR metadata with file-level breakdown for GitHub Actions
     closes_line = f"\n\nCloses #{issue_number}" if issue_number else ""
@@ -209,6 +262,9 @@ def run_pipeline():
         f"{changed_files_md}\n"
         f"- **`tests/test_app.py`**: Added/updated automated pytest coverage for `{spec.title}`.\n"
         f"- **`README.md`**: Updated documentation and CLI reference.\n\n"
+        f"### ⏱️ Execution & Token Usage\n"
+        f"- Total Duration: {elapsed_time:.2f}s\n"
+        f"- Total Tokens: {total_tokens} (Prompt: {total_prompt_tokens}, Candidate: {total_candidate_tokens})\n\n"
         f"### 📝 Summary\n{code_out.summary_of_changes}\n\n"
         f"### ✅ Verification\n"
         f"- Automated `pytest` suite passed\n"
@@ -216,10 +272,22 @@ def run_pipeline():
         f"{closes_line}"
     )
 
+    pr_meta = {
+        "title": f"🤖 [{spec.task_type}] {spec.title}",
+        "body": pr_body,
+        "execution_time_seconds": elapsed_time,
+        "token_usage": {
+            "prompt_tokens": total_prompt_tokens,
+            "candidate_tokens": total_candidate_tokens,
+            "total_tokens": total_tokens,
+        },
+    }
+
     with open(".pr_meta.json", "w", encoding="utf-8") as f:
-        json.dump({"title": f"🤖 [{spec.task_type}] {spec.title}", "body": pr_body}, f)
+        json.dump(pr_meta, f, indent=2)
 
     print("🚀 [5/5] Files updated and ready for Pull Request!")
+
 
 if __name__ == "__main__":
     run_pipeline()
