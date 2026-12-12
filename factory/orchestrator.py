@@ -10,7 +10,7 @@ from schemas import CodeOutput, FeatureSpec, ReviewResult
 
 load_dotenv(override=True)
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-MODEL = "gemini-3.5-flash"
+MODEL = "gemini-3.8-flash"
 
 def read_repo_context() -> str:
     """Reads app.py, src/, factory/, tests, and README to give agents full context."""
