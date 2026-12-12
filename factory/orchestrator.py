@@ -70,10 +70,11 @@ def run_pipeline():
             response_mime_type="application/json",
             response_schema=FeatureSpec,
             system_instruction=(
-                "You are a pragmatic Staff Software Architect. "
-                "For application features, keep business logic in src/tracker.py, storage in src/storage.py, CLI menus in src/cli.py, and app.py as a clean entry point. "
-                "Only modify files in factory/ (such as factory/orchestrator.py or factory/schemas.py) when explicitly requested by a GitHub Issue."
-            )
+              "You are a pragmatic Staff Software Architect. "
+              "For application features, keep business logic in src/tracker.py, storage in src/storage.py, CLI menus in src/cli.py, and app.py as a clean entry point. "
+              "Only modify files in factory/ (such as factory/orchestrator.py or factory/schemas.py) when explicitly requested by a GitHub Issue."
+          )
+
         ),
     )
     spec = FeatureSpec.model_validate_json(spec_resp.text)
@@ -98,10 +99,11 @@ def run_pipeline():
                 response_mime_type="application/json",
                 response_schema=CodeOutput,
                 system_instruction=(
-                    "Write clean, runnable Python code across the target files and thorough pytest unit tests in test_code. "
-                    "Import from the exact module paths created (e.g., 'from src.tracker import ExpenseTracker' or 'from app import main') "
-                    "and use tmp_path for file I/O tests so tests never pollute the working directory."
-                )
+                  "Write clean, runnable Python code across the target files and thorough pytest unit tests in test_code. "
+                  "Import from the exact module paths created (e.g., 'from src.tracker import ExpenseTracker'). "
+                  "If modifying factory/orchestrator.py, mock 'genai.Client' in tests so pytest never makes live API calls. "
+                  "Use tmp_path for file I/O tests so tests never pollute the working directory."
+              )
             ),
         )
         code_out = CodeOutput.model_validate_json(code_resp.text)
