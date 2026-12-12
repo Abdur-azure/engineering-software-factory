@@ -95,7 +95,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
-          ruff check src factory app.py tests
+          ruff check --select E,F,I --ignore E501 src factory app.py tests
           pytest -v --cov=src --cov=app --cov-report=term-missing --cov-fail-under=70 | tee pytest_report.txt
           echo "## 🧪 Pytest & Code Coverage Report" >> $GITHUB_STEP_SUMMARY
           echo '```text' >> $GITHUB_STEP_SUMMARY

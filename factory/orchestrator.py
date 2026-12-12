@@ -31,7 +31,7 @@ def read_repo_context() -> str:
 def run_ruff() -> tuple[bool, str]:
     """Auto-fixes trivial lint issues and checks for remaining errors."""
     result = subprocess.run(
-        [sys.executable, "-m", "ruff", "check", "--fix", "src", "factory", "app.py", "tests"],
+        [sys.executable, "-m", "ruff", "check", "--fix", "--select", "E,F,I", "--ignore", "E501", "src", "factory", "app.py", "tests"],
         capture_output=True,
         text=True
     )
