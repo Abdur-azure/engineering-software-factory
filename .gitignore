@@ -20,3 +20,5 @@ coverage.json
 .pytest_cache/
 data.json
 expenses.csv
+
+.ruff_cache/
