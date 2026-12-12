@@ -55,10 +55,27 @@ flowchart TD
 
 ## 💳 Personal Expense & Budget Tracker CLI (`app.py`)
 
-A standalone interactive command-line tool built to log spending, track category budget limits, monitor spending progress, filter history, delete expense entries, and export expense records to CSV.
+A modular interactive command-line tool built to log spending, track category budget limits, monitor spending progress, filter history, delete expense entries, and export expense records to CSV.
+
+### Codebase Architecture (`src/` Package Structure)
+
+The expense tracker features a clean separation of concerns split into dedicated modules within the `src/` package:
+
+```text
+enterprise-software-factory/
+├── app.py              # Lightweight entry point calling src.cli.main()
+├── src/
+│   ├── __init__.py     # Package initialization
+│   ├── storage.py      # Data persistence logic (JSON file load/save & CSV export)
+│   ├── tracker.py      # Core business logic & ExpenseTracker class
+│   └── cli.py          # Interactive CLI prompts, menu handlers, and main program loop
+└── tests/
+    └── test_app.py     # Unit test suite importing directly from src
+```
 
 ### Key Features
 
+* **Modular Package Architecture**: Persistence (`src/storage.py`), domain logic (`src/tracker.py`), and user interface routines (`src/cli.py`) are strictly decoupled.
 * **Expense Logging**: Record spending amounts, standardized categories, custom dates, and optional descriptions.
 * **Expense Deletion**: Remove recorded expenses by selecting from a numbered history table with automatic bounds checking and JSON persistence.
 * **Category Budgeting**: Set monthly spending limits per category to track budget allocation.
@@ -86,20 +103,35 @@ Main Menu:
 7. Exit
 ```
 
-### Core API (`ExpenseTracker` Class)
+### Core API & Package Modules
+
+#### `src.storage`
+Contains file I/O helper functions for JSON persistence and CSV export:
+* `load_from_json(filepath)`: Reads expenses and budgets from a JSON file, returning `(expenses, budgets)`.
+* `save_to_json(filepath, expenses, budgets)`: Writes expenses and budget dictionary to JSON.
+* `export_to_csv(filepath, expenses)`: Formats and exports expense entries to CSV.
+
+#### `src.tracker` (`ExpenseTracker` Class)
+Encapsulates domain logic for expenses and budget management:
 
 | Method | Description |
 | :--- | :--- |
-| `__init__(data_filepath="data.json")` | Initializes the tracker and automatically loads existing data from the target JSON file if present. |
-| `save_to_json(filepath="data.json")` | Saves current expenses and category budget allocations to a JSON file. |
-| `load_from_json(filepath="data.json")` | Reads expenses and budgets from a JSON file if it exists, gracefully handling missing files or corrupted format. |
-| `add_expense(amount, category, date_str, description)` | Logs a new expense item with clean category capitalization and automatically persists changes to `data.json`. |
-| `delete_expense(index)` | Deletes the expense entry at the given 0-based index, persists changes via `save_to_json()`, and returns `True` if successful or `False` if index is out of bounds. |
-| `set_budget(category, limit)` | Assigns or updates the monthly spending limit for a category and automatically persists changes to `data.json`. |
-| `get_total_spending()` | Returns the aggregated total of all recorded expenses. |
-| `get_category_totals()` | Returns a dictionary mapping categories to total spent amounts. |
-| `filter_expenses(category, start_date, end_date)` | Returns a filtered list of expenses matching optional category (case-insensitive) and inclusive `YYYY-MM-DD` date range filters. |
-| `export_to_csv(filepath)` | Writes all logged expenses to a specified `.csv` file. |
+| `__init__(data_filepath="data.json")` | Initializes tracker and loads existing data from JSON file. |
+| `save_to_json(filepath=None)` | Saves current expenses and budgets using `src.storage.save_to_json`. |
+| `load_from_json(filepath=None)` | Reads expenses and budgets using `src.storage.load_from_json`. |
+| `add_expense(amount, category, date_str, description)` | Adds a new expense item and persists changes. |
+| `delete_expense(index)` | Removes expense at 0-based index and saves changes. Returns `True` on success, `False` if index is out of bounds. |
+| `set_budget(category, limit)` | Assigns or updates monthly spending limit for a category and saves changes. |
+| `get_total_spending()` | Returns total sum of all logged expenses. |
+| `get_category_totals()` | Aggregates spending per category as a dictionary. |
+| `filter_expenses(category, start_date, end_date)` | Filters expenses by optional category and inclusive date range (`YYYY-MM-DD`). |
+| `export_to_csv(filepath)` | Exports expense records to CSV via `src.storage.export_to_csv`. |
+
+#### `src.cli`
+Contains CLI input prompt helpers (`prompt_positive_float`, `prompt_date`, `prompt_string`), option handlers (`handle_add_expense`, `handle_delete_expense`, `handle_set_budget`, `handle_view_summary`, `handle_view_expenses`, `handle_export_csv`), and the primary menu loop (`main()`).
+
+#### `app.py`
+Lightweight application entry point that invokes `src.cli.main()`.
 
 ---
 
