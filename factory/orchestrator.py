@@ -1,23 +1,25 @@
-import os
 import json
+import os
 import subprocess
 import sys
+
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from schemas import FeatureSpec, CodeOutput, ReviewResult
+from schemas import CodeOutput, FeatureSpec, ReviewResult
 
 load_dotenv(override=True)
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 MODEL = "gemini-3.5-flash"
 
 def read_repo_context() -> str:
-    """Reads app.py, all modules in src/, tests, and README to give agents full context."""
+    """Reads app.py, src/, factory/, tests, and README to give agents full context."""
     files_to_read = ["app.py", "tests/test_app.py", "README.md"]
-    if os.path.exists("src"):
-        for fname in sorted(os.listdir("src")):
-            if fname.endswith(".py"):
-                files_to_read.append(f"src/{fname}")
+    for folder in ["src", "factory"]:
+        if os.path.exists(folder):
+            for fname in sorted(os.listdir(folder)):
+                if fname.endswith(".py") and fname != "__init__.py":
+                    files_to_read.append(f"{folder}/{fname}")
 
     context = []
     for filename in files_to_read:
@@ -29,10 +31,11 @@ def read_repo_context() -> str:
 def run_ruff() -> tuple[bool, str]:
     """Executes ruff linter in a subprocess and returns (passed, output_log)."""
     result = subprocess.run(
-        [sys.executable, "-m", "ruff", "check", "src", "app.py", "tests"],
+        [sys.executable, "-m", "ruff", "check", "src", "factory", "app.py", "tests"],
         capture_output=True,
         text=True
     )
+
     output = (result.stdout + "\n" + result.stderr).strip()
     return result.returncode == 0, output
 
@@ -66,7 +69,11 @@ def run_pipeline():
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
             response_schema=FeatureSpec,
-            system_instruction="You are a pragmatic Staff Software Architect. Keep business logic in src/tracker.py, storage in src/storage.py, CLI menus in src/cli.py, and keep app.py as a clean entry point."
+            system_instruction=(
+                "You are a pragmatic Staff Software Architect. "
+                "For application features, keep business logic in src/tracker.py, storage in src/storage.py, CLI menus in src/cli.py, and app.py as a clean entry point. "
+                "Only modify files in factory/ (such as factory/orchestrator.py or factory/schemas.py) when explicitly requested by a GitHub Issue."
+            )
         ),
     )
     spec = FeatureSpec.model_validate_json(spec_resp.text)
