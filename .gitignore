@@ -17,3 +17,6 @@ factory.qr.png
 
 coverage.json
 .coverage
+.pytest_cache/
+data.json
+expenses.csv

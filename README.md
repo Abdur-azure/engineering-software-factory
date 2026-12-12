@@ -139,7 +139,7 @@ Lightweight application entry point that invokes `src.cli.main()`.
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-org/enterprise-software-factory.git
+   git clone https://github.com/Abdur-azure/engineering-software-factory.git
    cd enterprise-software-factory
    ```
 
@@ -165,17 +165,12 @@ Lightweight application entry point that invokes `src.cli.main()`.
 
 5. **Run unit tests**
    ```bash
-   python -m unittest tests/test_app.py
+   pytest -v
    ```
 
-6. **Run the applications**
+6. **Run the application**
 
    * **Launch the Expense Tracker CLI**:
      ```bash
      python app.py
-     ```
-
-   * **Run the Software Factory pipeline**:
-     ```bash
-     python factory.py
      ```
