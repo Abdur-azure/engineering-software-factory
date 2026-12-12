@@ -1,5 +1,7 @@
 import os
 import json
+import subprocess
+import sys
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -10,13 +12,23 @@ client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 MODEL = "gemini-3.5-flash"
 
 def read_repo_context() -> str:
-    """Reads existing Python files and README to give agents full context."""
+    """Reads existing Python files, tests, and README to give agents full context."""
     context = []
-    for filename in ["app.py", "README.md"]:
+    for filename in ["app.py", "tests/test_app.py", "README.md"]:
         if os.path.exists(filename):
             with open(filename, "r", encoding="utf-8") as f:
                 context.append(f"--- FILE: {filename} ---\n{f.read()}\n")
     return "\n".join(context) if context else "Repository currently has no app.py."
+
+def run_pytest() -> tuple[bool, str]:
+    """Executes pytest in a subprocess and returns (passed, output_log)."""
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "-v"],
+        capture_output=True,
+        text=True
+    )
+    output = (result.stdout + "\n" + result.stderr).strip()
+    return result.returncode == 0, output
 
 def run_pipeline():
     repo_context = read_repo_context()
@@ -42,16 +54,17 @@ def run_pipeline():
     spec = FeatureSpec.model_validate_json(spec_resp.text)
     print(f"   ↳ Selected Task [{spec.task_type}]: {spec.title} -> Target: {spec.target_file}")
 
-    # --- AGENT 2 & 3: CODER <-> QA REVIEWER LOOP ---
+        # --- AGENT 2 & 3: CODER <-> PYTEST GATE <-> QA REVIEWER LOOP ---
     feedback = ""
     code_out = None
+    os.makedirs("tests", exist_ok=True)
 
     for attempt in range(1, 4):
-        print(f"💻 [2/5] Coder Agent writing code (Attempt {attempt}/3)...")
+        print(f"💻 [2/5] Coder Agent writing code & tests (Attempt {attempt}/3)...")
         coder_prompt = (
             f"Implement this FeatureSpec:\n{spec.model_dump_json(indent=2)}\n\n"
             f"Current Repo Context:\n{repo_context}\n"
-            f"Previous QA Feedback to fix: {feedback or 'None'}"
+            f"Previous QA or Pytest Failure Feedback to fix:\n{feedback or 'None'}"
         )
         code_resp = client.models.generate_content(
             model=MODEL,
@@ -59,28 +72,39 @@ def run_pipeline():
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 response_schema=CodeOutput,
-                system_instruction="Write clean, production-ready, well-commented Python code. Return the FULL file content."
+                system_instruction=(
+                    "Write clean, runnable Python code and thorough pytest unit tests in test_code. "
+                    "In tests/test_app.py, import directly from app (e.g., 'from app import ExpenseTracker') "
+                    "and use tmp_path for file I/O tests so tests never pollute the working directory."
+                )
             ),
         )
         code_out = CodeOutput.model_validate_json(code_resp.text)
 
-        # Deterministic Python Syntax Gate
-        try:
-            compile(code_out.updated_code, code_out.file_path, "exec")
-        except SyntaxError as e:
-            feedback = f"Python SyntaxError on line {e.lineno}: {e.msg}"
-            print(f"   ❌ Syntax Gate Failed: {feedback}")
+        # Write candidate files to disk so pytest can run them
+        with open(code_out.file_path, "w", encoding="utf-8") as f:
+            f.write(code_out.updated_code)
+        with open("tests/test_app.py", "w", encoding="utf-8") as f:
+            f.write(code_out.test_code)
+
+        # Real Pytest Execution Gate
+        print("🧪 [3a/5] Running automated pytest suite...")
+        tests_passed, pytest_log = run_pytest()
+        if not tests_passed:
+            feedback = f"Pytest failed! Fix the code or tests based on this log:\n{pytest_log}"
+            print(f"   ❌ Pytest Failed:\n{pytest_log}")
             continue
+        print("   ✅ Pytest Suite Passed!")
 
         # AI QA Reviewer Agent
-        print("🔍 [3/5] QA Reviewer auditing code...")
+        print("🔍 [3b/5] QA Reviewer auditing code & tests...")
         qa_resp = client.models.generate_content(
             model=MODEL,
-            contents=f"Spec:\n{spec.model_dump_json()}\n\nProposed Code:\n{code_out.updated_code}",
+            contents=f"Spec:\n{spec.model_dump_json()}\n\nProposed Code:\n{code_out.updated_code}\n\nTests:\n{code_out.test_code}",
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 response_schema=ReviewResult,
-                system_instruction="You are a strict QA Engineer. Approve only if all requirements are met with no obvious bugs."
+                system_instruction="You are a strict QA Engineer. Approve only if all requirements are met and tests verify the feature."
             ),
         )
         review = ReviewResult.model_validate_json(qa_resp.text)
@@ -90,13 +114,9 @@ def run_pipeline():
         else:
             feedback = review.feedback
             print(f"   ⚠️ QA Rejected: {feedback}")
+    else:
+        raise RuntimeError(f"Pipeline failed QA/Pytest gates after 3 attempts. Last feedback: {feedback}")
 
-    if not code_out:
-        raise RuntimeError("Pipeline failed to produce valid code.")
-
-    # Write the approved code to disk
-    with open(code_out.file_path, "w", encoding="utf-8") as f:
-        f.write(code_out.updated_code)
 
     # --- AGENT 4: DOC MAINTAINER ---
     print("📝 [4/5] Doc Maintainer updating README.md...")

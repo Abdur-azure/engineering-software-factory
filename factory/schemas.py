@@ -10,6 +10,7 @@ class FeatureSpec(BaseModel):
 class CodeOutput(BaseModel):
     file_path: str
     updated_code: str = Field(description="The complete, runnable Python file content")
+    test_code: str = Field(description="Complete, runnable pytest unit tests for tests/test_app.py")
     summary_of_changes: str
 
 class ReviewResult(BaseModel):
