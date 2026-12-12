@@ -1,6 +1,8 @@
 import sys
 import pytest
-from app import ExpenseTracker, handle_view_expenses, handle_delete_expense, main
+from src.tracker import ExpenseTracker
+from src.cli import handle_view_expenses, handle_delete_expense, main
+import src.storage as storage
 
 
 @pytest.fixture
@@ -194,3 +196,18 @@ def test_main_menu_option_6_and_7(tmp_path, monkeypatch, capsys):
     assert "6. Delete Expense" in captured
     assert "7. Exit" in captured
     assert "No expenses recorded to delete." in captured
+
+
+def test_storage_helpers(tmp_path):
+    json_path = str(tmp_path / "test.json")
+    expenses = [{"amount": 10.0, "category": "Food", "date": "2023-01-01", "description": "Test"}]
+    budgets = {"Food": 100.0}
+
+    storage.save_to_json(json_path, expenses, budgets)
+    loaded_exp, loaded_bud = storage.load_from_json(json_path)
+    assert loaded_exp == expenses
+    assert loaded_bud == budgets
+
+    csv_path = str(tmp_path / "test.csv")
+    result_csv = storage.export_to_csv(csv_path, expenses)
+    assert result_csv == csv_path
