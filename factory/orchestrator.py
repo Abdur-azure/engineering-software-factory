@@ -11,7 +11,7 @@ from schemas import CodeOutput, FeatureSpec, ReviewResult
 
 load_dotenv(override=True)
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-MODELS = ["gemini-3-flash", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"]
+MODELS = ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"]
 
 def generate_with_retry(contents: str, config: types.GenerateContentConfig):
     """Calls Gemini with exponential backoff and model fallback on 503/429 spikes."""
@@ -26,6 +26,9 @@ def generate_with_retry(contents: str, config: types.GenerateContentConfig):
                 )
             except errors.APIError as e:
                 last_err = e
+                if e.code == 404:
+                    print(f"   ⚠️ Model {model_name} not available (404). Switching to fallback model...")
+                    break
                 if e.code in (429, 500, 503):
                     wait = attempt * 5
                     print(f"   ⏳ API busy ({e.code}) on {model_name}. Retrying in {wait}s (Attempt {attempt}/3)...")
