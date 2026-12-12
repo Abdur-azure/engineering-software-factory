@@ -109,6 +109,9 @@ def run_pipeline():
             f"New Code:\n{code_out.updated_code}\n\n"
             f"Existing README:\n{current_readme}"
         ),
+        config=types.GenerateContentConfig(
+            system_instruction="Output ONLY raw Markdown content for README.md. Do not include conversational intros, explanations, or markdown code fences wrapping the whole document."
+        ),
     )
     with open("README.md", "w", encoding="utf-8") as f:
         f.write(doc_resp.text.strip() + "\n")
