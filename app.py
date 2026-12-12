@@ -8,7 +8,7 @@ from datetime import datetime
 import json
 import os
 import sys
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 
 class ExpenseTracker:
@@ -17,40 +17,43 @@ class ExpenseTracker:
     """
 
     def __init__(self, data_filepath: str = "data.json") -> None:
+        self.data_filepath = data_filepath
         self.expenses: List[Dict[str, Any]] = []
         self.budgets: Dict[str, float] = {}
         self.load_from_json(data_filepath)
 
-    def save_to_json(self, filepath: str = "data.json") -> None:
+    def save_to_json(self, filepath: Optional[str] = None) -> None:
         """
         Save current expenses and budget allocations to a JSON file.
         """
+        target_filepath = filepath if filepath is not None else self.data_filepath
         data = {
             "expenses": self.expenses,
             "budgets": self.budgets,
         }
         try:
-            with open(filepath, mode="w", encoding="utf-8") as json_file:
+            with open(target_filepath, mode="w", encoding="utf-8") as json_file:
                 json.dump(data, json_file, indent=4)
         except Exception as e:
-            print(f"Error saving to JSON file '{filepath}': {e}")
+            print(f"Error saving to JSON file '{target_filepath}': {e}")
 
-    def load_from_json(self, filepath: str = "data.json") -> None:
+    def load_from_json(self, filepath: Optional[str] = None) -> None:
         """
         Read expenses and budgets from a JSON file if it exists,
         handling missing file or invalid JSON gracefully.
         """
-        if not os.path.exists(filepath):
+        target_filepath = filepath if filepath is not None else self.data_filepath
+        if not os.path.exists(target_filepath):
             return
 
         try:
-            with open(filepath, mode="r", encoding="utf-8") as json_file:
+            with open(target_filepath, mode="r", encoding="utf-8") as json_file:
                 data = json.load(json_file)
                 if isinstance(data, dict):
                     self.expenses = data.get("expenses", [])
                     self.budgets = data.get("budgets", {})
         except (json.JSONDecodeError, OSError, ValueError) as e:
-            print(f"Warning: Failed to load data from '{filepath}': {e}")
+            print(f"Warning: Failed to load data from '{target_filepath}': {e}")
 
     def add_expense(
         self, amount: float, category: str, date_str: str, description: str = ""
@@ -92,6 +95,28 @@ class ExpenseTracker:
             cat = exp["category"]
             category_totals[cat] = category_totals.get(cat, 0.0) + exp["amount"]
         return category_totals
+
+    def filter_expenses(
+        self, category: Optional[str] = None, start_date: Optional[str] = None, end_date: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Filter expenses by matching category (case-insensitive) and date range (inclusive YYYY-MM-DD).
+        """
+        filtered: List[Dict[str, Any]] = []
+        cat_clean = category.strip().lower() if category and category.strip() else None
+        s_date = start_date.strip() if start_date and start_date.strip() else None
+        e_date = end_date.strip() if end_date and end_date.strip() else None
+
+        for exp in self.expenses:
+            if cat_clean and exp.get("category", "").lower() != cat_clean:
+                continue
+            if s_date and exp.get("date", "") < s_date:
+                continue
+            if e_date and exp.get("date", "") > e_date:
+                continue
+            filtered.append(exp)
+
+        return filtered
 
     def export_to_csv(self, filepath: str = "expenses.csv") -> str:
         """
@@ -228,6 +253,45 @@ def handle_view_summary(tracker: ExpenseTracker) -> None:
     print("==================================================")
 
 
+def handle_view_expenses(tracker: ExpenseTracker) -> None:
+    """
+    CLI handler to prompt for optional category and date range filters
+    and print a clean formatted table of matching expense records.
+    """
+    print("\n--- View Expense History & Filter ---")
+    cat_input = input("Enter category filter (leave blank for all): ").strip()
+    category = cat_input if cat_input else None
+
+    def prompt_optional_date(prompt_text: str) -> Optional[str]:
+        while True:
+            raw_input = input(prompt_text).strip()
+            if not raw_input:
+                return None
+            try:
+                valid_date = datetime.strptime(raw_input, "%Y-%m-%d")
+                return valid_date.strftime("%Y-%m-%d")
+            except ValueError:
+                print("Error: Invalid date format. Please use YYYY-MM-DD.")
+
+    start_date = prompt_optional_date("Enter start date filter (YYYY-MM-DD, leave blank for none): ")
+    end_date = prompt_optional_date("Enter end date filter (YYYY-MM-DD, leave blank for none): ")
+
+    expenses = tracker.filter_expenses(category=category, start_date=start_date, end_date=end_date)
+
+    if not expenses:
+        print("\nNo expenses found matching the criteria.")
+        return
+
+    print("\n================ Expense History ================")
+    print(f"{'Date':<12} | {'Category':<18} | {'Amount':<10} | {'Description':<25}")
+    print("-" * 74)
+    for exp in expenses:
+        amt_str = f"${exp['amount']:.2f}"
+        desc = exp.get("description", "")
+        print(f"{exp['date']:<12} | {exp['category']:<18} | {amt_str:<10} | {desc:<25}")
+    print("==================================================")
+
+
 def handle_export_csv(tracker: ExpenseTracker) -> None:
     """
     CLI handler to export expenses to a CSV file.
@@ -260,10 +324,11 @@ def main() -> None:
         print("1. Add Expense")
         print("2. View Spending Summaries & Budget")
         print("3. Set Monthly Budget Limit")
-        print("4. Export Expenses to CSV")
-        print("5. Exit")
+        print("4. View Expense History & Filter")
+        print("5. Export Expenses to CSV")
+        print("6. Exit")
 
-        choice = input("Select an option (1-5): ").strip()
+        choice = input("Select an option (1-6): ").strip()
 
         if choice == "1":
             handle_add_expense(tracker)
@@ -272,12 +337,14 @@ def main() -> None:
         elif choice == "3":
             handle_set_budget(tracker)
         elif choice == "4":
-            handle_export_csv(tracker)
+            handle_view_expenses(tracker)
         elif choice == "5":
+            handle_export_csv(tracker)
+        elif choice == "6":
             print("Thank you for using Personal Expense Tracker. Goodbye!")
             sys.exit(0)
         else:
-            print("Invalid choice! Please enter a number between 1 and 5.")
+            print("Invalid choice! Please enter a number between 1 and 6.")
 
 
 if __name__ == "__main__":
