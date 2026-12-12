@@ -1,8 +1,14 @@
+Here is the updated `README.md` cleanly incorporating the new **Personal Expense & Budget Tracker CLI** (`app.py`) details while keeping all existing architecture diagrams intact.
+
+***
+
 # 🏭 Enterprise Software Factory v4.2
 
 > **Net Output:** `1 (one) poteto` 🥔 | **Rigor Score:** `99.4%`
 
-A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-2.5-flash`) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code.
+A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-2.5-flash`) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes a local **Personal Expense & Budget Tracker CLI** for managing software factory operational expenses!
+
+---
 
 ## 🏗️ Architecture
 
@@ -49,11 +55,51 @@ flowchart TD
   style POT fill:#fef3c7,stroke:#b45309
 ```
 
+---
+
+## 💳 Personal Expense & Budget Tracker CLI (`app.py`)
+
+A standalone interactive command-line tool built to log spending, track category budget limits, monitor spending progress, and export expense records to CSV.
+
+### Key Features
+
+* **Expense Logging**: Record spending amounts, standardized categories, custom dates, and optional descriptions.
+* **Category Budgeting**: Set monthly spending limits per category to track budget allocation.
+* **Spending Summaries**: Display real-time total expenditures alongside per-category breakdown and budget status alerts (`OVER BUDGET` vs. `OK`).
+* **CSV Export**: Export recorded expense entries into CSV format (`expenses.csv` by default).
+* **Input Validation & Safety**:
+  * Positive numerical validation for budget limits and amounts.
+  * Formatted date validation (`YYYY-MM-DD`) defaulting to the current date if left blank.
+  * Robust menu choice & non-empty field validation.
+
+### CLI Menu Structure
+
+```text
+Main Menu:
+1. Add Expense
+2. View Spending Summaries & Budget
+3. Set Monthly Budget Limit
+4. Export Expenses to CSV
+5. Exit
+```
+
+### Core API (`ExpenseTracker` Class)
+
+| Method | Description |
+| :--- | :--- |
+| `add_expense(amount, category, date_str, description)` | Logs a new expense item with clean category capitalization. |
+| `set_budget(category, limit)` | Assigns or updates the monthly spending limit for a specific category. |
+| `get_total_spending()` | Returns the aggregated total of all recorded expenses. |
+| `get_category_totals()` | Returns a dictionary mapping categories to total spent amounts. |
+| `export_to_csv(filepath)` | Writes all logged expenses to a specified `.csv` file. |
+
+---
+
 ## 🚀 Quickstart
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com
+   git clone https://github.com/your-org/enterprise-software-factory.git
    cd enterprise-software-factory
    ```
 
@@ -71,13 +117,20 @@ flowchart TD
    pip install -r requirements.txt
    ```
 
-4. **Add your Gemini API key**
+4. **Add your Gemini API key (for Factory Agent Pipeline)**
    Create a `.env` file in the root directory:
    ```env
    GEMINI_API_KEY=your_gemini_api_key_here
    ```
 
-5. **Run the factory**
-   ```bash
-   python factory.py
-   ```
+5. **Run the applications**
+
+   * **Launch the Expense Tracker CLI**:
+     ```bash
+     python app.py
+     ```
+
+   * **Run the Software Factory pipeline**:
+     ```bash
+     python factory.py
+     ```
