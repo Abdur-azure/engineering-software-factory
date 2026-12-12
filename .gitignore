@@ -11,3 +11,6 @@ __pycache__/
 
 # Generated QR artifacts (optional - remove this line if you want your QR image on GitHub)
 factory.qr.png
+
+#Autonomous agent files
+.pr_meta.json

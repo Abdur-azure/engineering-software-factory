@@ -1,0 +1,50 @@
+name: Autonomous Software Factory
+
+on:
+  issues:
+    types: [labeled]
+  schedule:
+    - cron: '0 9 * * 1' # Runs every Monday at 09:00 UTC to scout & build a new feature
+  workflow_dispatch:    # Lets you trigger it manually with a button click on GitHub
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  build-and-pr:
+    # Only run on issues if the label is 'ai-build' (always run on schedule or manual trigger)
+    if: github.event_name != 'issues' || github.event.label.name == 'ai-build'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Multi-Agent Factory
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: python factory/orchestrator.py
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "feat: autonomous factory update"
+          branch: ai-factory/auto-update
+          delete-branch: true
+          title: "🤖 [AI Factory] Automated Feature / Fix"
+          body: |
+            This Pull Request was autonomously planned, coded, QA-reviewed, and documented by the **Multi-Agent Software Factory**.
+            
+            Please review the diff before merging!
