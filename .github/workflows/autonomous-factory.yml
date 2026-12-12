@@ -58,3 +58,32 @@ jobs:
           title: "${{ steps.pr_meta.outputs.title }}"
           body: "${{ steps.pr_meta.outputs.body }}"
 
+  #Test runs post PR creation to ensure that the generated code passes all tests and meets quality standards
+  verify-tests:
+    if: github.event_name != 'issues' || github.event.label.name == 'ai-build'
+    needs: build-and-pr
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout AI Factory PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ai-factory/auto-update
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Automated Pytest Suite with Coverage
+        env:
+          PYTHONPATH: .
+        run: |
+          pytest -v --cov=src --cov=app --cov-report=term-missing --cov-fail-under=70 | tee pytest_report.txt
+          echo "## 🧪 Pytest & Code Coverage Report" >> $GITHUB_STEP_SUMMARY
+          echo '```text' >> $GITHUB_STEP_SUMMARY
+          cat pytest_report.txt >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
