@@ -11,6 +11,7 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  statuses: write
 
 jobs:
   build-and-pr:
@@ -19,20 +20,37 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       pr_sha: ${{ steps.create_pr.outputs.pull-request-head-sha }}
+      skipped: ${{ steps.check_pr.outputs.skip }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Check for Open Factory PR
+        id: check_pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          OPEN_PRS=$(gh pr list --head ai-factory/auto-update --state open --json number --jq 'length')
+          if [ "$OPEN_PRS" -gt "0" ] && [ "${{ github.event_name }}" == "schedule" ]; then
+            echo "skip=true" >> $GITHUB_OUTPUT
+            echo "⏸️ Open PR detected; skipping scheduled run."
+          else
+            echo "skip=false" >> $GITHUB_OUTPUT
+          fi
+
       - name: Set up Python
+        if: steps.check_pr.outputs.skip != 'true'
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
       - name: Install dependencies
+        if: steps.check_pr.outputs.skip != 'true'
         run: pip install -r requirements.txt
 
       - name: Run Multi-Agent Factory
+        if: steps.check_pr.outputs.skip != 'true'
         env:
           PYTHONPATH: .
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -42,6 +60,7 @@ jobs:
         run: python factory/orchestrator.py
 
       - name: Load PR Metadata
+        if: steps.check_pr.outputs.skip != 'true'
         id: pr_meta
         run: |
           python -c "
@@ -53,6 +72,7 @@ jobs:
           "
 
       - name: Create Pull Request
+        if: steps.check_pr.outputs.skip != 'true'
         id: create_pr
         uses: peter-evans/create-pull-request@v6
         with:
@@ -75,7 +95,7 @@ jobs:
 
   #Test runs post PR creation to ensure that the generated code passes all tests and meets quality standards
   verify-tests:
-    if: github.event_name != 'issues' || github.event.label.name == 'ai-build'
+    if: (github.event_name != 'issues' || github.event.label.name == 'ai-build') && needs.build-and-pr.outputs.skipped != 'true'
     needs: build-and-pr
     runs-on: ubuntu-latest
 

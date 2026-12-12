@@ -15,10 +15,12 @@ factory.qr.png
 #Autonomous agent files
 .pr_meta.json
 
+# Test and coverage files
 coverage.json
 .coverage
 .pytest_cache/
 data.json
 expenses.csv
 
+# Ruff cache
 .ruff_cache/
