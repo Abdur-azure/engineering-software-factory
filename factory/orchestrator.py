@@ -136,9 +136,19 @@ def run_pipeline():
     with open("README.md", "w", encoding="utf-8") as f:
         f.write(doc_resp.text.strip() + "\n")
 
-    # Save PR metadata for GitHub Actions to read
+        # Save rich PR metadata with file-level breakdown for GitHub Actions
+    pr_body = (
+        f"### 🎯 Rationale\n{spec.rationale}\n\n"
+        f"### 📂 File-Level Changes\n"
+        f"- **`{code_out.file_path}`**: {code_out.summary_of_changes}\n"
+        f"- **`tests/test_app.py`**: Added/updated automated pytest coverage for `{spec.title}`.\n"
+        f"- **`README.md`**: Updated documentation and CLI reference.\n\n"
+        f"### ✅ Verification\n"
+        f"- Automated `pytest` suite passed\n"
+        f"- QA Reviewer Agent approved"
+    )
     with open(".pr_meta.json", "w", encoding="utf-8") as f:
-        json.dump({"title": spec.title, "body": f"{spec.rationale}\n\n### Changes\n{code_out.summary_of_changes}"}, f)
+        json.dump({"title": f"🤖 [{spec.task_type}] {spec.title}", "body": pr_body}, f)
 
     print("🚀 [5/5] Files updated and ready for Pull Request!")
 

@@ -37,15 +37,24 @@ jobs:
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: python factory/orchestrator.py
 
+      - name: Load PR Metadata
+        id: pr_meta
+        run: |
+          python -c "
+          import json, os
+          meta = json.load(open('.pr_meta.json'))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write(f'title={meta[\"title\"]}\n')
+              f.write('body<<EOF\n' + meta['body'] + '\nEOF\n')
+          "
+
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v6
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: "feat: autonomous factory update"
+          commit-message: "${{ steps.pr_meta.outputs.title }}"
           branch: ai-factory/auto-update
           delete-branch: true
-          title: "🤖 [AI Factory] Automated Feature / Fix"
-          body: |
-            This Pull Request was autonomously planned, coded, QA-reviewed, and documented by the **Multi-Agent Software Factory**.
-            
-            Please review the diff before merging!
+          title: "${{ steps.pr_meta.outputs.title }}"
+          body: "${{ steps.pr_meta.outputs.body }}"
+
