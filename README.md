@@ -1,7 +1,3 @@
-Here is the updated `README.md` cleanly incorporating the new JSON persistence capabilities while keeping all existing architecture diagrams intact.
-
-***
-
 # 🏭 Enterprise Software Factory v4.2
 
 > **Net Output:** `1 (one) poteto` 🥔 | **Rigor Score:** `99.4%`
@@ -59,7 +55,7 @@ flowchart TD
 
 ## 💳 Personal Expense & Budget Tracker CLI (`app.py`)
 
-A standalone interactive command-line tool built to log spending, track category budget limits, monitor spending progress, and export expense records to CSV.
+A standalone interactive command-line tool built to log spending, track category budget limits, monitor spending progress, filter history, and export expense records to CSV.
 
 ### Key Features
 
@@ -67,10 +63,12 @@ A standalone interactive command-line tool built to log spending, track category
 * **Category Budgeting**: Set monthly spending limits per category to track budget allocation.
 * **Automatic JSON Persistence**: Automatically loads existing expense records and budget data from `data.json` upon initialization, and updates `data.json` whenever an expense is added or a budget limit is changed.
 * **Spending Summaries**: Display real-time total expenditures alongside per-category breakdown and budget status alerts (`OVER BUDGET` vs. `OK`).
+* **Expense Filtering & History View**: View full expense history or filter records interactively by case-insensitive category and inclusive date ranges (`YYYY-MM-DD`) displayed in formatted tables.
 * **CSV Export**: Export recorded expense entries into CSV format (`expenses.csv` by default).
 * **Input Validation & Safety**:
   * Positive numerical validation for budget limits and amounts.
   * Formatted date validation (`YYYY-MM-DD`) defaulting to the current date if left blank.
+  * Optional date filter validation with graceful prompt handling.
   * Robust menu choice & non-empty field validation.
 
 ### CLI Menu Structure
@@ -80,8 +78,9 @@ Main Menu:
 1. Add Expense
 2. View Spending Summaries & Budget
 3. Set Monthly Budget Limit
-4. Export Expenses to CSV
-5. Exit
+4. View Expense History & Filter
+5. Export Expenses to CSV
+6. Exit
 ```
 
 ### Core API (`ExpenseTracker` Class)
@@ -95,6 +94,7 @@ Main Menu:
 | `set_budget(category, limit)` | Assigns or updates the monthly spending limit for a category and automatically persists changes to `data.json`. |
 | `get_total_spending()` | Returns the aggregated total of all recorded expenses. |
 | `get_category_totals()` | Returns a dictionary mapping categories to total spent amounts. |
+| `filter_expenses(category, start_date, end_date)` | Returns a filtered list of expenses matching optional category (case-insensitive) and inclusive `YYYY-MM-DD` date range filters. |
 | `export_to_csv(filepath)` | Writes all logged expenses to a specified `.csv` file. |
 
 ---
