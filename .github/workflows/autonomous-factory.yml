@@ -4,7 +4,7 @@ on:
   issues:
     types: [labeled]
   schedule:
-    - cron: '0 9 * * 1' # Runs every Monday at 09:00 UTC to scout & build a new feature
+    - cron: '30 15,22 * * *' # Runs daily at 9:00 PM IST (15:30 UTC) and 4:00 AM IST (22:30 UTC)
   workflow_dispatch:    # Lets you trigger it manually with a button click on GitHub
 
 permissions:
