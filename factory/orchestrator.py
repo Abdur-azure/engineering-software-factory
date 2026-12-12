@@ -29,9 +29,9 @@ def read_repo_context() -> str:
     return "\n".join(context) if context else "Repository currently has no app.py."
 
 def run_ruff() -> tuple[bool, str]:
-    """Executes ruff linter in a subprocess and returns (passed, output_log)."""
+    """Auto-fixes trivial lint issues and checks for remaining errors."""
     result = subprocess.run(
-        [sys.executable, "-m", "ruff", "check", "src", "factory", "app.py", "tests"],
+        [sys.executable, "-m", "ruff", "check", "--fix", "src", "factory", "app.py", "tests"],
         capture_output=True,
         text=True
     )
