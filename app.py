@@ -5,6 +5,8 @@ A simple command-line tool to log daily expenses, categorize spending, and view 
 
 import csv
 from datetime import datetime
+import json
+import os
 import sys
 from typing import Any, Dict, List
 
@@ -14,15 +16,47 @@ class ExpenseTracker:
     Manages expense records and budget allocations for categories.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, data_filepath: str = "data.json") -> None:
         self.expenses: List[Dict[str, Any]] = []
         self.budgets: Dict[str, float] = {}
+        self.load_from_json(data_filepath)
+
+    def save_to_json(self, filepath: str = "data.json") -> None:
+        """
+        Save current expenses and budget allocations to a JSON file.
+        """
+        data = {
+            "expenses": self.expenses,
+            "budgets": self.budgets,
+        }
+        try:
+            with open(filepath, mode="w", encoding="utf-8") as json_file:
+                json.dump(data, json_file, indent=4)
+        except Exception as e:
+            print(f"Error saving to JSON file '{filepath}': {e}")
+
+    def load_from_json(self, filepath: str = "data.json") -> None:
+        """
+        Read expenses and budgets from a JSON file if it exists,
+        handling missing file or invalid JSON gracefully.
+        """
+        if not os.path.exists(filepath):
+            return
+
+        try:
+            with open(filepath, mode="r", encoding="utf-8") as json_file:
+                data = json.load(json_file)
+                if isinstance(data, dict):
+                    self.expenses = data.get("expenses", [])
+                    self.budgets = data.get("budgets", {})
+        except (json.JSONDecodeError, OSError, ValueError) as e:
+            print(f"Warning: Failed to load data from '{filepath}': {e}")
 
     def add_expense(
         self, amount: float, category: str, date_str: str, description: str = ""
     ) -> None:
         """
-        Add a new expense entry.
+        Add a new expense entry and save changes.
         """
         category_clean = category.strip().capitalize()
         self.expenses.append(
@@ -33,13 +67,15 @@ class ExpenseTracker:
                 "description": description.strip(),
             }
         )
+        self.save_to_json()
 
     def set_budget(self, category: str, limit: float) -> None:
         """
-        Set or update monthly budget limit for a specific category.
+        Set or update monthly budget limit for a specific category and save changes.
         """
         category_clean = category.strip().capitalize()
         self.budgets[category_clean] = limit
+        self.save_to_json()
 
     def get_total_spending(self) -> float:
         """
