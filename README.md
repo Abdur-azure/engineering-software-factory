@@ -1,4 +1,4 @@
-Here is the updated `README.md` cleanly incorporating the new **Personal Expense & Budget Tracker CLI** (`app.py`) details while keeping all existing architecture diagrams intact.
+Here is the updated `README.md` cleanly incorporating the new JSON persistence capabilities while keeping all existing architecture diagrams intact.
 
 ***
 
@@ -65,6 +65,7 @@ A standalone interactive command-line tool built to log spending, track category
 
 * **Expense Logging**: Record spending amounts, standardized categories, custom dates, and optional descriptions.
 * **Category Budgeting**: Set monthly spending limits per category to track budget allocation.
+* **Automatic JSON Persistence**: Automatically loads existing expense records and budget data from `data.json` upon initialization, and updates `data.json` whenever an expense is added or a budget limit is changed.
 * **Spending Summaries**: Display real-time total expenditures alongside per-category breakdown and budget status alerts (`OVER BUDGET` vs. `OK`).
 * **CSV Export**: Export recorded expense entries into CSV format (`expenses.csv` by default).
 * **Input Validation & Safety**:
@@ -87,8 +88,11 @@ Main Menu:
 
 | Method | Description |
 | :--- | :--- |
-| `add_expense(amount, category, date_str, description)` | Logs a new expense item with clean category capitalization. |
-| `set_budget(category, limit)` | Assigns or updates the monthly spending limit for a specific category. |
+| `__init__(data_filepath="data.json")` | Initializes the tracker and automatically loads existing data from the target JSON file if present. |
+| `save_to_json(filepath="data.json")` | Saves current expenses and category budget allocations to a JSON file. |
+| `load_from_json(filepath="data.json")` | Reads expenses and budgets from a JSON file if it exists, gracefully handling missing files or corrupted format. |
+| `add_expense(amount, category, date_str, description)` | Logs a new expense item with clean category capitalization and automatically persists changes to `data.json`. |
+| `set_budget(category, limit)` | Assigns or updates the monthly spending limit for a category and automatically persists changes to `data.json`. |
 | `get_total_spending()` | Returns the aggregated total of all recorded expenses. |
 | `get_category_totals()` | Returns a dictionary mapping categories to total spent amounts. |
 | `export_to_csv(filepath)` | Writes all logged expenses to a specified `.csv` file. |
