@@ -2,15 +2,38 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 from dotenv import load_dotenv
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from schemas import CodeOutput, FeatureSpec, ReviewResult
 
 load_dotenv(override=True)
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-MODEL = "gemini-3.8-flash"
+MODELS = ["gemini-3-flash", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-4-hydrogen"]
+
+def generate_with_retry(contents: str, config: types.GenerateContentConfig):
+    """Calls Gemini with exponential backoff and model fallback on 503/429 spikes."""
+    last_err = None
+    for model_name in MODELS:
+        for attempt in range(1, 4):
+            try:
+                return client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=config,
+                )
+            except errors.APIError as e:
+                last_err = e
+                if e.code in (429, 500, 503):
+                    wait = attempt * 5
+                    print(f"   ⏳ API busy ({e.code}) on {model_name}. Retrying in {wait}s (Attempt {attempt}/3)...")
+                    time.sleep(wait)
+                else:
+                    raise
+    raise RuntimeError(f"All Gemini models unavailable after retries: {last_err}")
+
 
 def read_repo_context() -> str:
     """Reads app.py, src/, factory/, tests, and README to give agents full context."""
@@ -63,8 +86,7 @@ def run_pipeline():
     else:
         prompt = f"No specific issue provided. Audit this codebase and propose ONE high-value, practical new feature or utility improvement:\n\n{repo_context}"
 
-    spec_resp = client.models.generate_content(
-        model=MODEL,
+    spec_resp = generate_with_retry(
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
@@ -92,8 +114,7 @@ def run_pipeline():
             f"Current Repo Context:\n{repo_context}\n"
             f"Previous QA or Pytest Failure Feedback to fix:\n{feedback or 'None'}"
         )
-        code_resp = client.models.generate_content(
-            model=MODEL,
+        code_resp = generate_with_retry(
             contents=coder_prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
@@ -140,8 +161,7 @@ def run_pipeline():
 
         # AI QA Reviewer Agent
         print("🔍 [3b/5] QA Reviewer auditing code & tests...")
-        qa_resp = client.models.generate_content(
-            model=MODEL,
+        qa_resp = generate_with_retry(
             contents=f"Spec:\n{spec.model_dump_json()}\n\nProposed Code:\n{all_proposed_code}\n\nTests:\n{code_out.test_code}",
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
@@ -163,8 +183,7 @@ def run_pipeline():
     # --- AGENT 4: DOC MAINTAINER ---
     print("📝 [4/5] Doc Maintainer updating README.md...")
     current_readme = open("README.md", "r", encoding="utf-8").read() if os.path.exists("README.md") else ""
-    doc_resp = client.models.generate_content(
-        model=MODEL,
+    doc_resp = generate_with_retry(
         contents=(
             f"Update this README.md to document the new change cleanly without removing existing architecture diagrams.\n\n"
             f"Change Summary: {code_out.summary_of_changes}\n"
