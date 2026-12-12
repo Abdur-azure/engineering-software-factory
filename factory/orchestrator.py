@@ -40,6 +40,8 @@ def run_pipeline():
     repo_context = read_repo_context()
     issue_title = os.getenv("ISSUE_TITLE", "").strip()
     issue_body = os.getenv("ISSUE_BODY", "").strip()
+    issue_number = os.getenv("ISSUE_NUMBER", "").strip()
+
 
     # --- AGENT 1: PRODUCT SCOUT & ARCHITECT ---
     print("🕵️ [1/5] Product Scout & Architect analyzing repository...")
@@ -149,6 +151,7 @@ def run_pipeline():
         f.write(doc_resp.text.strip() + "\n")
 
     # Save rich PR metadata with file-level breakdown for GitHub Actions
+    closes_line = f"\n\nCloses #{issue_number}" if issue_number else ""
     changed_files_md = "\n".join(f"- **`{c.file_path}`**" for c in code_out.changes)
     pr_body = (
         f"### 🎯 Rationale\n{spec.rationale}\n\n"
@@ -160,8 +163,9 @@ def run_pipeline():
         f"### ✅ Verification\n"
         f"- Automated `pytest` suite passed\n"
         f"- QA Reviewer Agent approved"
+        f"{closes_line}"
     )
-    
+
     with open(".pr_meta.json", "w", encoding="utf-8") as f:
         json.dump({"title": f"🤖 [{spec.task_type}] {spec.title}", "body": pr_body}, f)
 

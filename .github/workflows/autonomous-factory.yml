@@ -10,6 +10,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 jobs:
   build-and-pr:
@@ -35,6 +36,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: python factory/orchestrator.py
 
       - name: Load PR Metadata
@@ -49,6 +51,7 @@ jobs:
           "
 
       - name: Create Pull Request
+        id: create_pr
         uses: peter-evans/create-pull-request@v6
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -57,6 +60,16 @@ jobs:
           delete-branch: true
           title: "${{ steps.pr_meta.outputs.title }}"
           body: "${{ steps.pr_meta.outputs.body }}"
+
+      - name: Comment PR Link on Issue
+        if: github.event_name == 'issues' && steps.create_pr.outputs.pull-request-url != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          PR_URL: ${{ steps.create_pr.outputs.pull-request-url }}
+        run: |
+          gh issue comment "$ISSUE_URL" --body "🤖 **AI Software Factory** has opened a Pull Request for this issue: $PR_URL"
+
 
   #Test runs post PR creation to ensure that the generated code passes all tests and meets quality standards
   verify-tests:
