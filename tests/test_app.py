@@ -1,6 +1,6 @@
 import sys
 import pytest
-from app import ExpenseTracker, handle_view_expenses, main
+from app import ExpenseTracker, handle_view_expenses, handle_delete_expense, main
 
 
 @pytest.fixture
@@ -41,16 +41,13 @@ def test_filter_expenses_date_range(tracker):
     tracker.add_expense(30.0, "Food", "2023-01-31", "Pizza")
     tracker.add_expense(40.0, "Food", "2023-02-10", "Steak")
 
-    # Inclusive date range
     results = tracker.filter_expenses(start_date="2023-01-01", end_date="2023-01-15")
     assert len(results) == 2
     assert [e["date"] for e in results] == ["2023-01-01", "2023-01-15"]
 
-    # Only start date
     results_start = tracker.filter_expenses(start_date="2023-01-15")
     assert len(results_start) == 3
 
-    # Only end date
     results_end = tracker.filter_expenses(end_date="2023-01-15")
     assert len(results_end) == 2
 
@@ -113,24 +110,87 @@ def test_handle_view_expenses_invalid_date_retry(tracker, monkeypatch, capsys):
     assert "Lunch" in captured
 
 
-def test_main_menu_option_4_and_exit(tmp_path, monkeypatch, capsys):
+def test_delete_expense_method(tracker):
+    tracker.add_expense(50.0, "Food", "2023-01-10", "Lunch")
+    tracker.add_expense(100.0, "Rent", "2023-01-01", "Rent")
+    assert len(tracker.expenses) == 2
+
+    # Out of bounds indices
+    assert not tracker.delete_expense(-1)
+    assert not tracker.delete_expense(2)
+    assert len(tracker.expenses) == 2
+
+    # Valid deletion
+    res = tracker.delete_expense(0)
+    assert res is True
+    assert len(tracker.expenses) == 1
+    assert tracker.expenses[0]["category"] == "Rent"
+
+    # Reload tracker from disk to verify persistence
+    reloaded_tracker = ExpenseTracker(data_filepath=tracker.data_filepath)
+    assert len(reloaded_tracker.expenses) == 1
+    assert reloaded_tracker.expenses[0]["category"] == "Rent"
+
+    # Delete remaining item
+    assert tracker.delete_expense(0) is True
+    assert len(tracker.expenses) == 0
+    assert tracker.delete_expense(0) is False
+
+
+def test_handle_delete_expense_empty(tracker, monkeypatch, capsys):
+    handle_delete_expense(tracker)
+    captured = capsys.readouterr().out
+    assert "No expenses recorded to delete." in captured
+
+
+def test_handle_delete_expense_success(tracker, monkeypatch, capsys):
+    tracker.add_expense(50.0, "Food", "2023-01-10", "Lunch")
+    tracker.add_expense(100.0, "Rent", "2023-01-01", "Rent")
+
+    # Select item 1 to delete
+    monkeypatch.setattr("builtins.input", lambda _: "1")
+    handle_delete_expense(tracker)
+    captured = capsys.readouterr().out
+    assert "Successfully deleted expense: $50.00 under 'Food'." in captured
+    assert len(tracker.expenses) == 1
+    assert tracker.expenses[0]["category"] == "Rent"
+
+
+def test_handle_delete_expense_invalid_inputs(tracker, monkeypatch, capsys):
+    tracker.add_expense(50.0, "Food", "2023-01-10", "Lunch")
+
+    # Input out of bounds index (e.g., 5)
+    monkeypatch.setattr("builtins.input", lambda _: "5")
+    handle_delete_expense(tracker)
+    captured = capsys.readouterr().out
+    assert "Error: Invalid expense number." in captured
+    assert len(tracker.expenses) == 1
+
+    # Non-integer input
+    monkeypatch.setattr("builtins.input", lambda _: "abc")
+    handle_delete_expense(tracker)
+    captured = capsys.readouterr().out
+    assert "Error: Invalid input. Please enter a valid number." in captured
+    assert len(tracker.expenses) == 1
+
+
+def test_main_menu_option_6_and_7(tmp_path, monkeypatch, capsys):
     data_file = str(tmp_path / "data.json")
     monkeypatch.setattr("sys.argv", ["app.py"])
 
-    # Patch ExpenseTracker default filepath
     original_init = ExpenseTracker.__init__
     def mock_init(self, data_filepath=data_file):
         original_init(self, data_filepath=data_file)
     monkeypatch.setattr(ExpenseTracker, "__init__", mock_init)
 
-    # Main menu inputs: Option 4 -> view expenses -> option 6 -> exit
-    inputs = iter(["4", "", "", "", "6"])
+    # Main menu inputs: Option 6 -> Delete Expense (when empty) -> Option 7 -> Exit
+    inputs = iter(["6", "7"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
 
     with pytest.raises(SystemExit) as exc_info:
         main()
     assert exc_info.value.code == 0
     captured = capsys.readouterr().out
-    assert "4. View Expense History & Filter" in captured
-    assert "5. Export Expenses to CSV" in captured
-    assert "6. Exit" in captured
+    assert "6. Delete Expense" in captured
+    assert "7. Exit" in captured
+    assert "No expenses recorded to delete." in captured

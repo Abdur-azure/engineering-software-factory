@@ -72,6 +72,17 @@ class ExpenseTracker:
         )
         self.save_to_json()
 
+    def delete_expense(self, index: int) -> bool:
+        """
+        Delete the expense entry at the given 0-based index, persist changes via save_to_json(),
+        and return True if successful or False if index is out of bounds.
+        """
+        if index < 0 or index >= len(self.expenses):
+            return False
+        self.expenses.pop(index)
+        self.save_to_json()
+        return True
+
     def set_budget(self, category: str, limit: float) -> None:
         """
         Set or update monthly budget limit for a specific category and save changes.
@@ -202,6 +213,44 @@ def handle_add_expense(tracker: ExpenseTracker) -> None:
     print(f"Successfully logged expense: ${amount:.2f} under '{category.capitalize()}'.")
 
 
+def handle_delete_expense(tracker: ExpenseTracker) -> None:
+    """
+    CLI handler to display expenses numbered 1 through N, prompt the user to select
+    a number to delete, and invoke delete_expense with 0-based index validation.
+    """
+    print("\n--- Delete Expense ---")
+    if not tracker.expenses:
+        print("No expenses recorded to delete.")
+        return
+
+    print("\n================ Expense History ================")
+    print(f"{'#':<4} | {'Date':<12} | {'Category':<18} | {'Amount':<10} | {'Description':<25}")
+    print("-" * 79)
+    for idx, exp in enumerate(tracker.expenses, start=1):
+        amt_str = f"${exp['amount']:.2f}"
+        desc = exp.get("description", "")
+        print(f"{idx:<4} | {exp['date']:<12} | {exp['category']:<18} | {amt_str:<10} | {desc:<25}")
+    print("==================================================")
+
+    choice_str = input(f"Enter expense number to delete (1-{len(tracker.expenses)}): ").strip()
+    try:
+        choice_num = int(choice_str)
+        index = choice_num - 1
+        if index < 0 or index >= len(tracker.expenses):
+            print("Error: Invalid expense number.")
+            return
+
+        deleted_exp = tracker.expenses[index]
+        category = deleted_exp["category"]
+        amount = deleted_exp["amount"]
+        if tracker.delete_expense(index):
+            print(f"Successfully deleted expense: ${amount:.2f} under '{category}'.")
+        else:
+            print("Error: Failed to delete expense.")
+    except ValueError:
+        print("Error: Invalid input. Please enter a valid number.")
+
+
 def handle_set_budget(tracker: ExpenseTracker) -> None:
     """
     CLI handler to set or update monthly category budget.
@@ -326,9 +375,10 @@ def main() -> None:
         print("3. Set Monthly Budget Limit")
         print("4. View Expense History & Filter")
         print("5. Export Expenses to CSV")
-        print("6. Exit")
+        print("6. Delete Expense")
+        print("7. Exit")
 
-        choice = input("Select an option (1-6): ").strip()
+        choice = input("Select an option (1-7): ").strip()
 
         if choice == "1":
             handle_add_expense(tracker)
@@ -341,10 +391,12 @@ def main() -> None:
         elif choice == "5":
             handle_export_csv(tracker)
         elif choice == "6":
+            handle_delete_expense(tracker)
+        elif choice == "7":
             print("Thank you for using Personal Expense Tracker. Goodbye!")
             sys.exit(0)
         else:
-            print("Invalid choice! Please enter a number between 1 and 6.")
+            print("Invalid choice! Please enter a number between 1 and 7.")
 
 
 if __name__ == "__main__":
