@@ -11,7 +11,14 @@ from pydantic import BaseModel, Field
 
 load_dotenv(override=True)
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-2.5-flash",
+]
+
 
 class MarketOpportunity(BaseModel):
     has_strong_opportunity: bool
@@ -91,10 +98,10 @@ def analyze_demand(raw_posts: str) -> MarketOpportunity:
         response_mime_type="application/json",
         response_schema=MarketOpportunity,
         system_instruction=(
-            "You are a pragmatic SaaS Product Researcher. Ignore vague philosophical discussions. "
-            "Focus on concrete, recurring workflow pains (data parsing, invoicing, reporting, compliance, developer productivity) "
-            "where users would pay $10-$50/month or a one-time license to save hours of manual work."
-        ),
+          "You are a pragmatic Chrome Extension Product Researcher. Ignore vague philosophical discussions. "
+          "Focus on concrete, recurring browser workflow pains (summarization, tab/reading management, data extraction, form/text productivity) "
+          "that can be solved cleanly using Manifest V3 HTML/CSS/JS and Chrome APIs without external servers."
+      ),
     )
     for model_name in MODELS:
         try:
@@ -117,12 +124,14 @@ def run_scout():
         print(f"ℹ️ No high-scoring opportunity found today (Score: {opp.demand_score}/10). Skipping issue creation.")
         return
 
+    track_label = "QuickBrief Upgrade (`extensions/quickbrief`)" if opp.target_track == "quickbrief_upgrade" else "New Extension #2 (`extensions/extension-2`)"
     issue_body = (
-        f"### 🎯 Target Audience\n{opp.target_audience}\n\n"
-        f"### 🔥 Validated Pain Point (Demand Score: {opp.demand_score}/10)\n{opp.pain_point_summary}\n\n"
-        f"### 🛠️ Proposed Python MVP Spec\n{opp.proposed_mvp_spec}\n\n"
-        f"### 🔗 Source Discussions\n" + "\n".join(f"- {u}" for u in opp.source_urls) + "\n\n"
-        "---\n*To build this automatically, add the **`ai-build`** label to this issue.*"
+      f"### 🛤️ Target Track\n{track_label}\n\n"
+      f"### 🎯 Target Audience\n{opp.target_audience}\n\n"
+      f"### 🔥 Validated Pain Point (Demand Score: {opp.demand_score}/10)\n{opp.pain_point_summary}\n\n"
+      f"### 🛠️ Proposed Manifest V3 Extension Spec\n{opp.proposed_mvp_spec}\n\n"
+      f"### 🔗 Source Discussions\n" + "\n".join(f"- {u}" for u in opp.source_urls) + "\n\n"
+      "---\n*To build this automatically, add the **`ai-build`** label to this issue.*"
     )
 
     with open(".demand_issue.json", "w", encoding="utf-8") as f:
