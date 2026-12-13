@@ -231,7 +231,7 @@ def handle_import_csv(tracker: ExpenseTracker) -> None:
         print(f"Imported Expenses:   {summary['imported']}")
         print(f"Duplicates Skipped:  {summary['duplicates_skipped']}")
         print(f"Invalid Rows:        {summary['invalid_rows']}")
-        print("============================================== critics")
+        print("==================================================")
     except Exception as e:
         print(f"Error importing CSV file: {e}")
 
