@@ -35,6 +35,61 @@
     </div>
     <div class="warning card" hidden id="warning"></div>
     <div class="card" id="summary">Nothing to show...</div>
+
+    <div class="card metrics-card" id="metrics-card">
+      <div class="metrics-header">
+        <h5>Token Usage &amp; Savings</h5>
+        <span class="badge neutral" id="compression-badge">0% Saved</span>
+      </div>
+
+      <div class="metrics-section">
+        <h6>Current Summary</h6>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">Source Tokens</span>
+            <span class="stat-value" id="current-source-tokens">-</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Summary Tokens</span>
+            <span class="stat-value" id="current-summary-tokens">-</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Tokens Saved</span>
+            <span class="stat-value highlight" id="current-saved-tokens">-</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Compression</span>
+            <span class="stat-value" id="current-ratio">-</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics-section cumulative-section">
+        <div class="section-title-row">
+          <h6>Cumulative Savings</h6>
+          <button type="button" id="reset-stats-btn" class="btn-reset" title="Reset cumulative statistics">Reset</button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">Total Sessions</span>
+            <span class="stat-value" id="total-sessions">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Total Source</span>
+            <span class="stat-value" id="total-source-tokens">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Total Summary</span>
+            <span class="stat-value" id="total-summary-tokens">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Net Saved</span>
+            <span class="stat-value highlight" id="total-saved-tokens">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <script src="index.js" type="module"></script>
   </body>
 </html>

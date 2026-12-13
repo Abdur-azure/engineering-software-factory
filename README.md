@@ -2,7 +2,7 @@
 
 > **Net Output:** `1 (one) poteto` 🥔 | **Rigor Score:** `99.4%` | **Telemetry:** Real-time Gemini API Token & Execution Timing Metrics
 
-A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes a local **Personal Expense & Budget Tracker CLI** for managing software factory operational expenses, complete with **Execution Timing & Token Usage Telemetry** for all multi-agent factory orchestration, as well as an **LLM Plan Validator & AST Diff Checker**!
+A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes a local **Personal Expense & Budget Tracker CLI** for managing software factory operational expenses, complete with **Execution Timing & Token Usage Telemetry** for all multi-agent factory orchestration, an **LLM Plan Validator & AST Diff Checker**, and **QuickBrief v0.1.1** (a Chrome Summarizer extension with a real-time Token Usage & Savings Tracker)!
 
 ---
 
@@ -97,6 +97,27 @@ The software factory operates via an autonomous 5-stage agent loop powered by Go
 
 ---
 
+## 🧩 QuickBrief: Instant AI Page Summarizer (`extensions/quickbrief`)
+
+QuickBrief is a Manifest V3 Chrome Extension located under `extensions/quickbrief/` that leverages Chrome's built-in on-device Summarizer API to generate concise summaries of web pages in the side panel.
+
+### What's New in v0.1.1: Token Usage & Savings Tracker
+
+QuickBrief **v0.1.1** introduces a real-time **Token Usage & Savings Tracker** directly in the extension sidepanel:
+
+* **Estimated Token Counter Utility (`estimateTokens`)**: Uses an industry-standard heuristic (~4 characters per token, rounded up) to calculate token counts for both page source text and generated summaries.
+* **Savings & Compression Calculator (`calculateSavings`)**: Computes absolute tokens saved (`max(0, sourceTokens - summaryTokens)`) and compression percentage (`(tokensSaved / sourceTokens) * 100`) as well as the summary compression ratio (e.g. `4.2x`).
+* **Persistent Cumulative Statistics (`chrome.storage.local`)**:
+  * Tracks lifetime telemetry across browsing sessions: `totalSessions`, `totalSourceTokens`, `totalSummaryTokens`, and `netTokensSaved`.
+  * Preserves historical stats across browser restarts with backward-compatible schema migration.
+  * Integrated **Reset** button (`#reset-stats-btn`) allowing users to clear cumulative stats at any time.
+* **Real-Time Metrics UI Card (`sidepanel/index.html` & `sidepanel/index.css`)**:
+  * **Current Summary**: Live badges and counters displaying source tokens, summary tokens, tokens saved, and compression ratio.
+  * **Cumulative Savings**: Aggregated counters displaying total summarized sessions, cumulative source tokens, summary tokens, and net saved tokens.
+  * Dynamically resets counters when text changes or summarization fails.
+
+---
+
 ## 💳 Personal Expense & Budget Tracker CLI (`app.py`)
 
 A modular interactive command-line tool built to log spending, track category budget limits, monitor spending progress, filter history, delete expense entries, export expenses to CSV, import expenses from CSV files with duplicate detection, and validate LLM-generated execution plans and code diffs.
@@ -108,6 +129,11 @@ The expense tracker features a clean separation of concerns split into dedicated
 ```text
 enterprise-software-factory/
 ├── app.py                  # Lightweight entry point calling src.cli.main()
+├── extensions/
+│   └── quickbrief/         # QuickBrief Chrome Extension v0.1.1 (Token Usage & Savings Tracker)
+│       ├── manifest.json
+│       ├── background.js
+│       └── sidepanel/      # Sidepanel UI (index.html, index.css, index.js)
 ├── factory/
 │   ├── orchestrator.py     # Multi-agent workflow orchestrator with Gemini token telemetry
 │   └── schemas.py          # Pydantic schemas for FeatureSpec, CodeOutput, and ReviewResult
@@ -257,7 +283,7 @@ Contains multi-agent automation routines:
    ```bash
    pytest -v
    ```
-   *Note: Test suite includes comprehensive unit tests covering expense tracking, CSV import/export, duplicate detection, malformed row filtering, markdown plan parsing, AST syntax/pattern checks, and patch simulation, with Gemini API calls mocked so live requests are never issued during testing.*
+   *Note: Test suite includes comprehensive unit tests covering expense tracking, CSV import/export, duplicate detection, malformed row filtering, markdown plan parsing, AST syntax/pattern checks, patch simulation, and QuickBrief token savings calculations with full test isolation.*
 
 6. **Run the Factory Orchestrator Pipeline**
    ```bash
@@ -268,3 +294,8 @@ Contains multi-agent automation routines:
    ```bash
    python app.py
    ```
+
+8. **Load QuickBrief in Chrome**
+   * Navigate to `chrome://extensions/`
+   * Enable **Developer mode**
+   * Click **Load unpacked** and select the `extensions/quickbrief` directory
