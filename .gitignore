@@ -24,3 +24,7 @@ expenses.csv
 
 # Ruff cache
 .ruff_cache/
+
+#Market scout files
+.demand_issue.json
+issue_body.md
