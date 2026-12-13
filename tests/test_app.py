@@ -1,11 +1,17 @@
 import csv
 import json
+import sys
 from unittest.mock import MagicMock
 
 import pytest
 
 import factory.orchestrator as orchestrator
 import src.storage as storage
+from src.plan_validator import (
+    inspect_ast_code,
+    parse_markdown_plan,
+    simulate_diff_execution,
+)
 from src.tracker import ExpenseTracker
 
 
@@ -177,3 +183,90 @@ def test_run_pipeline_execution_time_and_token_logging(tmp_path, monkeypatch, ca
         "candidate_tokens": 210,
         "total_tokens": 740
     }
+
+
+# --- NEW FEATURE UNIT TESTS FOR LLM PLAN VALIDATOR AND AST CHECKER ---
+
+def test_parse_markdown_plan():
+    markdown_plan = """# LLM Implementation Plan
+
+## Phase 1: Setup
+- [x] Create project module
+- [ ] Write initial configuration
+
+## Phase 2: Execution
+* [ ] Implement feature methods
+1. Run verification suite
+"""
+    result = parse_markdown_plan(markdown_plan)
+    assert result["title"] == "LLM Implementation Plan"
+    assert "Phase 1: Setup" in result["sections"]
+    assert "Phase 2: Execution" in result["sections"]
+    assert result["total_tasks"] == 4
+    assert result["completed_tasks"] == 1
+    assert result["is_complete"] is False
+    assert result["tasks"][0]["completed"] is True
+    assert result["tasks"][1]["completed"] is False
+
+
+def test_inspect_ast_code_valid_and_syntax_error():
+    valid_code = "def hello():\n    return 'world'\n"
+    res_valid = inspect_ast_code(valid_code)
+    assert res_valid["valid_syntax"] is True
+    assert res_valid["syntax_error"] is None
+    assert len(res_valid["issues"]) == 0
+
+    invalid_code = "def hello():\n    return 'world"
+    res_invalid = inspect_ast_code(invalid_code)
+    assert res_invalid["valid_syntax"] is False
+    assert "SyntaxError" in res_invalid["syntax_error"]
+    assert len(res_invalid["issues"]) == 1
+    assert res_invalid["issues"][0]["rule"] == "syntax_error"
+
+
+def test_inspect_ast_code_patterns():
+    bad_code = """import os
+from math import *
+
+def dangerous():
+    eval("1 + 1")
+    try:
+        x = 1
+    except:
+        pass
+    import subprocess
+    subprocess.run("ls", shell=True)
+    api_key = "sk-1234567890abcdef"
+"""
+    res = inspect_ast_code(bad_code)
+    assert res["valid_syntax"] is True
+    rules = [issue["rule"] for issue in res["issues"]]
+    assert "wildcard_import" in rules
+    assert "dangerous_builtin" in rules
+    assert "bare_except" in rules
+    assert "insecure_subprocess_shell" in rules
+    assert "hardcoded_secret" in rules
+
+
+def test_simulate_diff_execution(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / "dummy.py").write_text("def add(a, b): return a + b\n")
+
+    changes = {"dummy.py": "def add(a, b): return a + b + 1\n"}
+    test_cmd = [sys.executable, "-c", "import dummy; assert dummy.add(1, 1) == 3"]
+
+    res = simulate_diff_execution(changes, base_dir=str(workspace), test_command=test_cmd)
+    assert res["success"] is True
+    assert "dummy.py" in res["applied_files"]
+
+
+def test_tracker_plan_and_ast_integration(tracker):
+    plan_text = "- [ ] Task 1\n- [x] Task 2"
+    plan = tracker.add_plan("My Plan", plan_text)
+    assert plan["total_tasks"] == 2
+    assert len(tracker.plans) == 1
+
+    ast_res = tracker.validate_code("x = 1\n")
+    assert ast_res["valid_syntax"] is True
+    assert len(tracker.validation_results) == 1

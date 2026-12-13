@@ -1,5 +1,5 @@
 """
-CLI prompt helpers and menu handlers for Personal Expense Tracker.
+CLI prompt helpers and menu handlers for Personal Expense Tracker and Plan Validator.
 """
 
 import sys
@@ -231,9 +231,126 @@ def handle_import_csv(tracker: ExpenseTracker) -> None:
         print(f"Imported Expenses:   {summary['imported']}")
         print(f"Duplicates Skipped:  {summary['duplicates_skipped']}")
         print(f"Invalid Rows:        {summary['invalid_rows']}")
-        print("================================================")
+        print("============================================== critics")
     except Exception as e:
         print(f"Error importing CSV file: {e}")
+
+
+def handle_plan_validator(tracker: ExpenseTracker) -> None:
+    """
+    CLI handler for LLM Plan Validator and AST Diff Checker menu options.
+    """
+    while True:
+        print("\n--- LLM Plan Validator & AST Checker ---")
+        print("1. Parse & Validate Markdown Plan")
+        print("2. Check Python Code AST & Error Patterns")
+        print("3. Simulate Patch Execution against Tests")
+        print("4. View Plan & Validation History")
+        print("5. Back to Main Menu")
+
+        choice = input("Select an option (1-5): ").strip()
+
+        if choice == "1":
+            title = input("Enter plan title (optional): ").strip()
+            print("Enter/paste markdown plan text (end with an empty line or type END):")
+            lines = []
+            while True:
+                line = input()
+                if line.strip() == "END" or (not line.strip() and lines):
+                    break
+                lines.append(line)
+            markdown_content = "\n".join(lines)
+            if not markdown_content.strip():
+                print("Error: Plan content cannot be empty.")
+                continue
+            plan = tracker.add_plan(title, markdown_content)
+            print("\n================ Parsed Plan Checklist ================")
+            print(f"Title: {plan['title']}")
+            print(f"Total Tasks: {plan['total_tasks']} | Completed: {plan['completed_tasks']}")
+            print("-" * 55)
+            for t in plan['tasks']:
+                status = "[X]" if t['completed'] else "[ ]"
+                print(f"{t['id']:<3} {status} ({t['section']}) {t['description']}")
+            print("=======================================================")
+
+        elif choice == "2":
+            filepath = input("Enter Python file path to check (or leave blank to paste code): ").strip()
+            code_str = ""
+            if filepath:
+                try:
+                    with open(filepath, "r", encoding="utf-8") as f:
+                        code_str = f.read()
+                except Exception as e:
+                    print(f"Error reading file '{filepath}': {e}")
+                    continue
+            else:
+                print("Enter/paste Python code (type END on a single line to finish):")
+                lines = []
+                while True:
+                    line = input()
+                    if line.strip() == "END":
+                        break
+                    lines.append(line)
+                code_str = "\n".join(lines)
+
+            if not code_str.strip():
+                print("Error: Code content cannot be empty.")
+                continue
+
+            report = tracker.validate_code(code_str, filename=filepath or "<input>")
+            print("\n================ AST Inspection Report ================")
+            print(f"Syntax Valid: {report['valid_syntax']}")
+            if not report['valid_syntax']:
+                print(f"Syntax Error: {report['syntax_error']}")
+            print(f"Issues / Pattern Flags Found: {len(report['issues'])}")
+            print("-" * 55)
+            for issue in report['issues']:
+                print(f"Line {issue['line']} [{issue['severity']}] ({issue['rule']}): {issue['message']}")
+            print("=======================================================")
+
+        elif choice == "3":
+            filepath = input("Enter relative file path to patch (e.g. src/dummy.py): ").strip()
+            if not filepath:
+                print("Error: File path cannot be empty.")
+                continue
+            print("Enter/paste updated code for this file (type END on a single line to finish):")
+            lines = []
+            while True:
+                line = input()
+                if line.strip() == "END":
+                    break
+                lines.append(line)
+            code_str = "\n".join(lines)
+
+            print("\nRunning diff execution simulation against test suite...")
+            result = tracker.simulate_patch({filepath: code_str})
+            print("\n================ Patch Simulation Result ================")
+            print(f"Success: {result['success']}")
+            print(f"Applied Files: {', '.join(result['applied_files'])}")
+            if result.get("error"):
+                print(f"Error Details: {result['error']}")
+            print("\nTest Output Summary:")
+            print(result['output'][-500:] if len(result['output']) > 500 else result['output'])
+            print("=========================================================")
+
+        elif choice == "4":
+            print("\n================ Plan & Validation History ================")
+            print(f"Total Saved Plans: {len(tracker.plans)}")
+            for idx, p in enumerate(tracker.plans, start=1):
+                print(f"  {idx}. {p['title']} ({p['completed_tasks']}/{p['total_tasks']} completed)")
+            print(f"Total Code Inspections Run: {len(tracker.validation_results)}")
+            for idx, v in enumerate(tracker.validation_results, start=1):
+                fn = v['filename']
+                valid = v['result']['valid_syntax']
+                issues_cnt = len(v['result']['issues'])
+                print(f"  {idx}. File: {fn} | Valid Syntax: {valid} | Issues: {issues_cnt}")
+            print("==========================================================")
+
+        elif choice == "5":
+            break
+
+        else:
+            print("Invalid choice! Please enter a number between 1 and 5.")
 
 
 def main() -> None:
@@ -252,9 +369,10 @@ def main() -> None:
         print("5. Export Expenses to CSV")
         print("6. Delete Expense")
         print("7. Import Expenses from CSV")
-        print("8. Exit")
+        print("8. LLM Plan Validator & AST Checker")
+        print("9. Exit")
 
-        choice = input("Select an option (1-8): ").strip()
+        choice = input("Select an option (1-9): ").strip()
 
         if choice == "1":
             handle_add_expense(tracker)
@@ -271,7 +389,9 @@ def main() -> None:
         elif choice == "7":
             handle_import_csv(tracker)
         elif choice == "8":
+            handle_plan_validator(tracker)
+        elif choice == "9":
             print("Thank you for using Personal Expense Tracker. Goodbye!")
             sys.exit(0)
         else:
-            print("Invalid choice! Please enter a number between 1 and 8.")
+            print("Invalid choice! Please enter a number between 1 and 9.")
