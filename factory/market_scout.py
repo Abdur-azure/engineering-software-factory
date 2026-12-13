@@ -1,7 +1,5 @@
 import json
 import os
-import re
-import time
 import urllib.request
 
 from dotenv import load_dotenv
@@ -22,7 +20,7 @@ MODELS = [
 
 class MarketOpportunity(BaseModel):
     has_strong_opportunity: bool
-    target_track: str = Field(description="Either 'quickbrief_upgrade' (improving QuickBrief AI Summarizer) or 'new_extension_2' (a second standalone Chrome extension)")
+    target_track: str = Field(description="Either 'quickbrief_upgrade' (improving extensions/quickbrief AI Summarizer) or 'tablesnap_upgrade' (improving extensions/tablesnap web table & data scraper)")
     problem_title: str = Field(description="Clear, concise title for the extension feature or new Chrome extension")
     target_audience: str = Field(description="Browser users who face this daily friction")
     pain_point_summary: str = Field(description="What repetitive browser task or summarization limitation people complain about")
@@ -50,47 +48,54 @@ def fetch_hn_posts() -> list[str]:
         print(f"   ⚠️ Hacker News fetch warning: {e}")
     return posts
 
-def fetch_reddit_posts() -> list[str]:
-    """Fetches recent subreddit posts via the public PullPush JSON API (avoids Reddit blocks)."""
-    subreddits = ["chrome", "productivity", "freelance", "smallbusiness"]
-    api_host = "api." + "pullpush.io"
-    reddit_domain = "reddit" + ".com"
+def fetch_hn_topic_posts() -> list[str]:
+    """Fetches recent Hacker News discussions targeting browser extensions, scraping, and summarization."""
+    host = "hn." + "algolia.com"
+    domain = "ycombinator" + ".com"
+    hn_item_base = f"https://news.{domain}/item?id="
+    queries = ["chrome+extension", "web+scraper", "export+csv", "summarizer"]
     posts = []
-    headers = {"User-Agent": "MarketDemandScout/1.0"}
+    seen_ids = set()
 
-    for sub in subreddits:
-        url = f"https://{api_host}/reddit/search/submission/?subreddit={sub}&size=10"
-        req = urllib.request.Request(url, headers=headers)
+    for q in queries:
+        api_url = f"https://{host}/api/v1/search_by_date?query={q}&tags=story&hitsPerPage=10"
+        req = urllib.request.Request(api_url, headers={"User-Agent": "Mozilla/5.0 (compatible; MarketDemandScout/1.0)"})
         try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=10) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-                for post in data.get("data", []):
-                    title = post.get("title", "")
-                    text = re.sub(r"\s+", " ", post.get("selftext") or "").strip()[:350]
-                    permalink = post.get("permalink", "")
-                    link = f"https://www.{reddit_domain}{permalink}" if permalink else ""
-                    posts.append(f"- [r/{sub}] Title: {title}\n  Link: {link}\n  Excerpt: {text}")
+                for hit in data.get("hits", []):
+                    obj_id = hit.get("objectID", "")
+                    if obj_id and obj_id not in seen_ids:
+                        seen_ids.add(obj_id)
+                        title = hit.get("title", "")
+                        text = (hit.get("story_text") or "")[:350]
+                        posts.append(f"- [HN:{q}] Title: {title}\n  Link: {hn_item_base}{obj_id}\n  Excerpt: {text}")
         except Exception as e:
-            print(f"   ⚠️ r/{sub} fetch warning: {e}")
-        time.sleep(2)
-
+            print(f"   ⚠️ HN query '{q}' warning: {e}")
     return posts
 
 def fetch_recent_pain_points() -> str:
-    """Combines Hacker News and Reddit feeds into a single market intelligence brief."""
-    all_posts = fetch_hn_posts() + fetch_reddit_posts()
+    """Combines Ask HN and targeted browser/scraper discussions into a market intelligence brief."""
+    all_posts = fetch_hn_posts() + fetch_hn_topic_posts()
     if not all_posts:
-        raise RuntimeError("Failed to fetch posts from both Hacker News and Reddit.")
-    print(f"   ↳ Collected {len(all_posts)} live discussions across HN & Reddit.")
+        raise RuntimeError("Failed to fetch live market discussions.")
+    print(f"   ↳ Collected {len(all_posts)} live discussions across Ask HN & targeted topics.")
     return "\n\n".join(all_posts)
 
 def analyze_demand(raw_posts: str) -> MarketOpportunity:
-    """Uses Gemini to extract the single strongest monetizable software pain point."""
+    """Uses Gemini to extract the single strongest net-new feature upgrade for QuickBrief or TableSnap."""
+    existing_docs = "\n".join(
+      open(p, encoding="utf-8").read()
+      for p in ["extensions/quickbrief/sidepanel/index.html", "extensions/tablesnap/popup.html"]
+      if os.path.exists(p)
+    )
     prompt = (
-        "Analyze these live forum discussions and extract the SINGLE strongest Chrome Extension opportunity.\n"
-        "Classify it into one of two tracks:\n"
-        "1. 'quickbrief_upgrade': A high-demand feature or UX upgrade for our existing Manifest V3 AI Page Summarizer ('extensions/quickbrief').\n"
-        "2. 'new_extension_2': A standalone, zero-backend Manifest V3 Chrome Extension solving a repetitive browser workflow problem.\n\n"
+        "Analyze these live forum discussions and extract the SINGLE strongest NET-NEW feature upgrade for one of our two existing Manifest V3 Chrome extensions:\n"
+        "1. 'quickbrief_upgrade': A high-demand feature or UX improvement for 'extensions/quickbrief' (on-device AI webpage summarizer & token savings tracker).\n"
+        "2. 'tablesnap_upgrade': A high-demand feature or UX improvement for 'extensions/tablesnap' (point-and-click HTML table & web data scraper to CSV/JSON/Excel).\n\n"
+        "IMPORTANT: Do NOT propose features that are already implemented in our existing extensions described below:\n"
+        f"--- EXISTING FEATURES ---\n{existing_docs}\n-------------------------\n\n"
+        "Focus only on client-side Manifest V3 HTML/CSS/JS features that require zero external backend servers.\n\n"
         f"{raw_posts}"
     )
 
@@ -124,7 +129,7 @@ def run_scout():
         print(f"ℹ️ No high-scoring opportunity found today (Score: {opp.demand_score}/10). Skipping issue creation.")
         return
 
-    track_label = "QuickBrief Upgrade (`extensions/quickbrief`)" if opp.target_track == "quickbrief_upgrade" else "New Extension #2 (`extensions/extension-2`)"
+    track_label = "QuickBrief Upgrade (`extensions/quickbrief`)" if opp.target_track == "quickbrief_upgrade" else "TableSnap Upgrade (`extensions/tablesnap`)"
     issue_body = (
       f"### 🛤️ Target Track\n{track_label}\n\n"
       f"### 🎯 Target Audience\n{opp.target_audience}\n\n"
