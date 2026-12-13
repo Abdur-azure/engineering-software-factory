@@ -1,3 +1,0 @@
-"""
-Personal Expense Tracker Package.
-"""

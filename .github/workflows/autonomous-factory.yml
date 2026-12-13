@@ -4,7 +4,7 @@ on:
   issues:
     types: [labeled]
   schedule:
-    - cron: '30 15,22 * * *' # Runs daily at 9:00 PM IST (15:30 UTC) and 4:00 AM IST (22:30 UTC)
+    - cron: '15 4 * * 0' # Runs weekly every Sunday at 9:45 AM IST (04:15 UTC)
   workflow_dispatch:    # Lets you trigger it manually with a button click on GitHub
 
 permissions:
@@ -113,16 +113,38 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run Automated Ruff Linter & Pytest Coverage
+      - name: Run Automated Ruff Linter & Extension Validation Suite
         env:
           PYTHONPATH: .
         run: |
-          ruff check --select E,F,I --ignore E501 src factory app.py tests
-          pytest -v --cov=src --cov=app --cov-report=term-missing --cov-fail-under=70 | tee pytest_report.txt
-          echo "## 🧪 Pytest & Code Coverage Report" >> $GITHUB_STEP_SUMMARY
-          echo '```text' >> $GITHUB_STEP_SUMMARY
-          cat pytest_report.txt >> $GITHUB_STEP_SUMMARY
+          ruff check --select E,F,I --ignore E501 factory tests
+          pytest -v tests/test_extensions.py | tee pytest_report.txt
+          echo "## 🧩 Chrome Extension Validation Report" >> \$GITHUB_STEP_SUMMARY
+          echo '```text' >> \$GITHUB_STEP_SUMMARY
+          cat pytest_report.txt >> \$GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
+
+      - name: Package Store-Ready Extension ZIPs
+        run: |
+          python -c "
+          import os, zipfile
+          for ext in os.listdir('extensions'):
+              ext_path = os.path.join('extensions', ext)
+              if os.path.isdir(ext_path) and os.path.exists(os.path.join(ext_path, 'manifest.json')):
+                  with zipfile.ZipFile(f'{ext}.zip', 'w', zipfile.ZIP_DEFLATED) as zf:
+                      for r, _, fns in os.walk(ext_path):
+                          for fn in fns:
+                              full = os.path.join(r, fn)
+                              zf.write(full, os.path.relpath(full, ext_path))
+                  print(f'Packaged {ext}.zip')
+          "
+
+      - name: Upload Store-Ready Extension ZIPs
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-web-store-packages
+          path: "*.zip"
+
 
       - name: Report Green Status Check to PR
         if: success() && needs.build-and-pr.outputs.pr_sha != ''

@@ -66,26 +66,31 @@ def generate_with_retry(contents: str, config: types.GenerateContentConfig):
 
 
 def read_repo_context() -> str:
-    """Reads app.py, src/, factory/, tests, and README to give agents full context."""
-    files_to_read = ["app.py", "tests/test_app.py", "README.md"]
-    for folder in ["src", "factory"]:
-        if os.path.exists(folder):
-            for fname in sorted(os.listdir(folder)):
-                if fname.endswith(".py") and fname != "__init__.py":
-                    files_to_read.append(f"{folder}/{fname}")
+    """Reads extensions/, factory/, tests/test_extensions.py, and README to give agents full context."""
+    files_to_read = ["tests/test_extensions.py", "README.md"]
+    if os.path.exists("extensions"):
+        for root, dirs, fnames in os.walk("extensions"):
+            dirs[:] = [d for d in sorted(dirs) if d not in {"vendor", "node_modules", "images", "dist", ".git"}]
+            for fname in sorted(fnames):
+                if fname.endswith((".json", ".js", ".html", ".css")):
+                    files_to_read.append(os.path.join(root, fname).replace("\\", "/"))
+    if os.path.exists("factory"):
+        for fname in sorted(os.listdir("factory")):
+            if fname.endswith(".py") and fname != "__init__.py":
+                files_to_read.append(f"factory/{fname}")
 
     context = []
     for filename in files_to_read:
         if os.path.exists(filename):
             with open(filename, "r", encoding="utf-8") as f:
                 context.append(f"--- FILE: {filename} ---\n{f.read()}\n")
-    return "\n".join(context) if context else "Repository currently has no app.py."
+    return "\n".join(context) if context else "Repository currently has no extensions."
 
 
 def run_ruff() -> tuple[bool, str]:
     """Auto-fixes trivial lint issues and checks for remaining errors."""
     result = subprocess.run(
-        [sys.executable, "-m", "ruff", "check", "--fix", "--select", "E,F,I", "--ignore", "E501", "src", "factory", "app.py", "tests"],
+        [sys.executable, "-m", "ruff", "check", "--fix", "--select", "E,F,I", "--ignore", "E501", "factory", "tests"],
         capture_output=True,
         text=True
     )
@@ -136,9 +141,9 @@ def run_pipeline():
             response_mime_type="application/json",
             response_schema=FeatureSpec,
             system_instruction=(
-                "You are a pragmatic Staff Software Architect. "
-                "For application features, keep business logic in src/tracker.py, storage in src/storage.py, CLI menus in src/cli.py, and app.py as a clean entry point. "
-                "Only modify files in factory/ (such as factory/orchestrator.py or factory/schemas.py) when explicitly requested by a GitHub Issue."
+                "You are a pragmatic Staff Chrome Extension Architect managing up to two Manifest V3 extensions inside 'extensions/' (e.g., 'extensions/quickbrief/'). "
+                "Keep everything vanilla Manifest V3 HTML/CSS/JS with zero build steps, never touch 'vendor/' or 'images/' files, and always include bumping the patch version in manifest.json. "
+                "Only modify files in factory/ when explicitly requested by a GitHub Issue."
             )
         ),
     )
@@ -164,10 +169,8 @@ def run_pipeline():
                 response_mime_type="application/json",
                 response_schema=CodeOutput,
                 system_instruction=(
-                    "Write clean, runnable Python code across the target files and thorough pytest unit tests in test_code. "
-                    "Import from the exact module paths created (e.g., 'from src.tracker import ExpenseTracker'). "
-                    "If modifying factory/orchestrator.py, mock 'genai.Client' in tests so pytest never makes live API calls. "
-                    "Use tmp_path for file I/O tests so tests never pollute the working directory."
+                    "Write clean, runnable Manifest V3 Chrome Extension code (HTML/CSS/JS/JSON) across the target files inside 'extensions/', and maintain pytest validation tests in test_code (saved to tests/test_extensions.py). "
+                    "Always bump the patch version in the target extension's manifest.json (e.g., 1.0.0 -> 1.0.1), NEVER add a 'key' field to manifest.json, and keep existing tests in tests/test_extensions.py intact."
                 )
             ),
         )
@@ -181,7 +184,7 @@ def run_pipeline():
                 os.makedirs(parent, exist_ok=True)
             with open(change.file_path, "w", encoding="utf-8") as f:
                 f.write(change.updated_code)
-        with open("tests/test_app.py", "w", encoding="utf-8") as f:
+        with open("tests/test_extensions.py", "w", encoding="utf-8") as f:
             f.write(code_out.test_code)
 
         # Gate A: Automated Ruff Linting
@@ -261,7 +264,7 @@ def run_pipeline():
         f"### 🎯 Rationale\n{spec.rationale}\n\n"
         f"### 📂 File-Level Changes\n"
         f"{changed_files_md}\n"
-        f"- **`tests/test_app.py`**: Added/updated automated pytest coverage for `{spec.title}`.\n"
+        f"- **`tests/test_extensions.py`**: Added/updated automated Manifest V3 & JS validation tests for `{spec.title}`.\n"
         f"- **`README.md`**: Updated documentation and CLI reference.\n\n"
         f"### ⏱️ Execution & Token Usage\n"
         f"- Total Duration: {elapsed_time:.2f}s\n"

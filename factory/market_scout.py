@@ -15,11 +15,12 @@ MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
 
 class MarketOpportunity(BaseModel):
     has_strong_opportunity: bool
-    problem_title: str = Field(description="Clear, concise title for a software tool solving this pain point")
-    target_audience: str = Field(description="Who has this problem (e.g., freelancers, Shopify sellers, developers)")
-    pain_point_summary: str = Field(description="What manual or frustrating task people are complaining about")
-    proposed_mvp_spec: str = Field(description="Concrete 3-bullet Python CLI or automation tool spec to solve it")
-    demand_score: int = Field(description="Score from 1-10 based on urgency and willingness to pay")
+    target_track: str = Field(description="Either 'quickbrief_upgrade' (improving QuickBrief AI Summarizer) or 'new_extension_2' (a second standalone Chrome extension)")
+    problem_title: str = Field(description="Clear, concise title for the extension feature or new Chrome extension")
+    target_audience: str = Field(description="Browser users who face this daily friction")
+    pain_point_summary: str = Field(description="What repetitive browser task or summarization limitation people complain about")
+    proposed_mvp_spec: str = Field(description="Concrete Manifest V3 HTML/CSS/JS implementation spec (no backend servers required)")
+    demand_score: int = Field(description="Score from 1-10 based on urgency, frequency, and Chrome Web Store appeal")
     source_urls: list[str] = Field(description="Relevant discussion links from the input data")
 
 def fetch_hn_posts() -> list[str]:
@@ -44,7 +45,7 @@ def fetch_hn_posts() -> list[str]:
 
 def fetch_reddit_posts() -> list[str]:
     """Fetches recent subreddit posts via the public PullPush JSON API (avoids Reddit blocks)."""
-    subreddits = ["developersIndia", "IndiaInvestments", "freelance", "smallbusiness"]
+    subreddits = ["chrome", "productivity", "freelance", "smallbusiness"]
     api_host = "api." + "pullpush.io"
     reddit_domain = "reddit" + ".com"
     posts = []
@@ -79,10 +80,13 @@ def fetch_recent_pain_points() -> str:
 def analyze_demand(raw_posts: str) -> MarketOpportunity:
     """Uses Gemini to extract the single strongest monetizable software pain point."""
     prompt = (
-        "Analyze these recent developer/founder forum posts and identify the SINGLE strongest "
-        "unmet software or workflow automation pain point that could be built as a focused Python tool.\n\n"
+        "Analyze these live forum discussions and extract the SINGLE strongest Chrome Extension opportunity.\n"
+        "Classify it into one of two tracks:\n"
+        "1. 'quickbrief_upgrade': A high-demand feature or UX upgrade for our existing Manifest V3 AI Page Summarizer ('extensions/quickbrief').\n"
+        "2. 'new_extension_2': A standalone, zero-backend Manifest V3 Chrome Extension solving a repetitive browser workflow problem.\n\n"
         f"{raw_posts}"
     )
+
     config = types.GenerateContentConfig(
         response_mime_type="application/json",
         response_schema=MarketOpportunity,
