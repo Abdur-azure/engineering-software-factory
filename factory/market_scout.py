@@ -21,8 +21,9 @@ class MarketOpportunity(BaseModel):
 
 def fetch_recent_pain_points() -> str:
     """Fetches recent 'Ask HN' and software workflow posts from Hacker News public Algolia API."""
-    url = "https://algolia.com"
-    req = urllib.request.Request(url, headers={"User-Agent": "MarketDemandScout/1.0"})
+    base = "https://algolia.com"
+    query = "?tags=ask_hn&hitsPerPage=20"
+    req = urllib.request.Request(base + query, headers={"User-Agent": "MarketDemandScout/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
