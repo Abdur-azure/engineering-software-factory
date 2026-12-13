@@ -1,5 +1,7 @@
 import json
 import os
+import re
+import time
 import urllib.request
 from dotenv import load_dotenv
 from google import genai
@@ -19,25 +21,59 @@ class MarketOpportunity(BaseModel):
     demand_score: int = Field(description="Score from 1-10 based on urgency and willingness to pay")
     source_urls: list[str] = Field(description="Relevant discussion links from the input data")
 
-def fetch_recent_pain_points() -> str:
-    """Fetches recent 'Ask HN' and software workflow posts from Hacker News public Algolia API."""
+def fetch_hn_posts() -> list[str]:
+    """Fetches recent 'Ask HN' posts from Hacker News public Algolia API."""
     host = "hn." + "algolia.com"
-    api_url = f"https://{host}/api/v1/search_by_date?tags=ask_hn&hitsPerPage=20"
+    api_url = f"https://{host}/api/v1/search_by_date?tags=ask_hn&hitsPerPage=15"
     domain = "ycombinator" + ".com"
     hn_item_base = f"https://news.{domain}/item?id="
-    req = urllib.request.Request(api_url, headers={"User-Agent": "MarketDemandScout/1.0"})
+    req = urllib.request.Request(api_url, headers={"User-Agent": "Mozilla/5.0 (compatible; MarketDemandScout/1.0)"})
+    posts = []
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            posts = []
             for hit in data.get("hits", []):
                 title = hit.get("title", "")
-                text = (hit.get("story_text") or "")[:400]
+                text = (hit.get("story_text") or "")[:350]
                 obj_id = hit.get("objectID", "")
-                posts.append(f"- Title: {title}\n  Link: {hn_item_base}{obj_id}\n  Excerpt: {text}")
-            return "\n\n".join(posts)
+                posts.append(f"- [HackerNews] Title: {title}\n  Link: {hn_item_base}{obj_id}\n  Excerpt: {text}")
     except Exception as e:
-        raise RuntimeError(f"Failed to fetch market feed: {e}")
+        print(f"   ⚠️ Hacker News fetch warning: {e}")
+    return posts
+
+def fetch_reddit_posts() -> list[str]:
+    """Fetches recent subreddit posts via the public PullPush JSON API (avoids Reddit blocks)."""
+    subreddits = ["developersIndia", "IndiaInvestments", "freelance", "smallbusiness"]
+    api_host = "api." + "pullpush.io"
+    reddit_domain = "reddit" + ".com"
+    posts = []
+    headers = {"User-Agent": "MarketDemandScout/1.0"}
+
+    for sub in subreddits:
+        url = f"https://{api_host}/reddit/search/submission/?subreddit={sub}&size=10"
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                for post in data.get("data", []):
+                    title = post.get("title", "")
+                    text = re.sub(r"\s+", " ", post.get("selftext") or "").strip()[:350]
+                    permalink = post.get("permalink", "")
+                    link = f"https://www.{reddit_domain}{permalink}" if permalink else ""
+                    posts.append(f"- [r/{sub}] Title: {title}\n  Link: {link}\n  Excerpt: {text}")
+        except Exception as e:
+            print(f"   ⚠️ r/{sub} fetch warning: {e}")
+        time.sleep(2)
+
+    return posts
+
+def fetch_recent_pain_points() -> str:
+    """Combines Hacker News and Reddit feeds into a single market intelligence brief."""
+    all_posts = fetch_hn_posts() + fetch_reddit_posts()
+    if not all_posts:
+        raise RuntimeError("Failed to fetch posts from both Hacker News and Reddit.")
+    print(f"   ↳ Collected {len(all_posts)} live discussions across HN & Reddit.")
+    return "\n\n".join(all_posts)
 
 def analyze_demand(raw_posts: str) -> MarketOpportunity:
     """Uses Gemini to extract the single strongest monetizable software pain point."""
