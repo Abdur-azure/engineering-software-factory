@@ -23,7 +23,8 @@ def fetch_recent_pain_points() -> str:
     """Fetches recent 'Ask HN' and software workflow posts from Hacker News public Algolia API."""
     host = "hn." + "algolia.com"
     api_url = f"https://{host}/api/v1/search_by_date?tags=ask_hn&hitsPerPage=20"
-    hn_item_base = "https://news." + "https://ycombinator.com"
+    domain = "ycombinator" + ".com"
+    hn_item_base = f"https://news.{domain}/item?id="
     req = urllib.request.Request(api_url, headers={"User-Agent": "MarketDemandScout/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
