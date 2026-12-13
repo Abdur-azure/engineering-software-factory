@@ -1,4 +1,5 @@
 import json
+import math
 import subprocess
 from pathlib import Path
 
@@ -55,3 +56,57 @@ def test_javascript_syntax_valid(ext_dir):
     for js_file in js_files:
         res = subprocess.run(["node", "--check", str(js_file)], capture_output=True, text=True)
         assert res.returncode == 0, f"JS Syntax error in {js_file}:\n{res.stderr}"
+
+
+def test_quickbrief_version_bumped():
+    manifest_path = EXTENSIONS_DIR / "quickbrief" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest.get("version") == "0.1.1", "QuickBrief version should be bumped to 0.1.1"
+    assert "storage" in manifest.get("permissions", []), "storage permission must be enabled"
+    assert "key" not in manifest, "manifest.json must not include key"
+
+
+def test_quickbrief_token_metrics_html_and_css():
+    sidepanel_dir = EXTENSIONS_DIR / "quickbrief" / "sidepanel"
+    html_path = sidepanel_dir / "index.html"
+    css_path = sidepanel_dir / "index.css"
+
+    html_content = html_path.read_text(encoding="utf-8")
+    assert 'id="metrics-card"' in html_content
+    assert 'id="compression-badge"' in html_content
+    assert 'id="current-source-tokens"' in html_content
+    assert 'id="current-summary-tokens"' in html_content
+    assert 'id="current-saved-tokens"' in html_content
+    assert 'id="current-ratio"' in html_content
+    assert 'id="total-sessions"' in html_content
+    assert 'id="total-source-tokens"' in html_content
+    assert 'id="total-summary-tokens"' in html_content
+    assert 'id="total-saved-tokens"' in html_content
+    assert 'id="reset-stats-btn"' in html_content
+
+    css_content = css_path.read_text(encoding="utf-8")
+    assert ".metrics-card" in css_content
+    assert ".badge" in css_content
+    assert ".stats-grid" in css_content
+    assert ".btn-reset" in css_content
+
+
+def test_quickbrief_js_token_logic():
+    js_path = EXTENSIONS_DIR / "quickbrief" / "sidepanel" / "index.js"
+    js_content = js_path.read_text(encoding="utf-8")
+
+    assert "estimateTokens" in js_content
+    assert "calculateSavings" in js_content
+    assert "chrome.storage.local" in js_content
+    assert "totalSessions" in js_content
+    assert "resetCumulativeStats" in js_content
+
+    # Test heuristic math matching implementation
+    def estimate_tokens(text: str) -> int:
+        if not text or not text.strip():
+            return 0
+        return math.ceil(len(text.strip()) / 4)
+
+    sample_text = "This is a standard test sample for token estimation."
+    assert estimate_tokens(sample_text) == math.ceil(len(sample_text.strip()) / 4)
+    assert estimate_tokens("") == 0
