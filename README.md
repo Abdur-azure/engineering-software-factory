@@ -99,7 +99,7 @@ The software factory operates via an autonomous 5-stage agent loop powered by Go
 
 ## 💳 Personal Expense & Budget Tracker CLI (`app.py`)
 
-A modular interactive command-line tool built to log spending, track category budget limits, monitor spending progress, filter history, delete expense entries, and export expense records to CSV.
+A modular interactive command-line tool built to log spending, track category budget limits, monitor spending progress, filter history, delete expense entries, export expenses to CSV, and import expenses from CSV files with duplicate detection.
 
 ### Codebase Architecture (`src/` Package Structure)
 
@@ -113,11 +113,11 @@ enterprise-software-factory/
 │   └── schemas.py      # Pydantic schemas for FeatureSpec, CodeOutput, and ReviewResult
 ├── src/
 │   ├── __init__.py     # Package initialization
-│   ├── storage.py      # Data persistence logic (JSON file load/save & CSV export)
+│   ├── storage.py      # Data persistence logic (JSON file load/save, CSV export & import)
 │   ├── tracker.py      # Core business logic & ExpenseTracker class
 │   └── cli.py          # Interactive CLI prompts, menu handlers, and main program loop
 └── tests/
-    └── test_app.py     # Comprehensive test suite mocking API calls and checking domain features
+    └── test_app.py     # Comprehensive test suite covering domain features, CSV import/export, and unit tests
 ```
 
 ### Key Features
@@ -126,16 +126,21 @@ enterprise-software-factory/
 * **Expense Logging**: Record spending amounts, standardized categories, custom dates, and optional descriptions.
 * **Expense Deletion**: Remove recorded expenses by selecting from a numbered history table with automatic bounds checking and JSON persistence.
 * **Category Budgeting**: Set monthly spending limits per category to track budget allocation.
-* **Automatic JSON Persistence**: Automatically loads existing expense records and budget data from `data.json` upon initialization, and updates `data.json` whenever an expense is added, deleted, or a budget limit is changed.
+* **Automatic JSON Persistence**: Automatically loads existing expense records and budget data from `data.json` upon initialization, and updates `data.json` whenever an expense is added, deleted, imported, or a budget limit is changed.
 * **Spending Summaries**: Display real-time total expenditures alongside per-category breakdown and budget status alerts (`OVER BUDGET` vs. `OK`).
 * **Expense Filtering & History View**: View full expense history or filter records interactively by case-insensitive category and inclusive date ranges (`YYYY-MM-DD`) displayed in formatted tables.
 * **CSV Export**: Export recorded expense entries into CSV format (`expenses.csv` by default).
+* **CSV Import & Row Validation**:
+  * Bulk import expenses from external CSV files with header matching (`Date`, `Category`, `Amount`, `Description`).
+  * Strict row validation: enforces positive numerical amounts, non-empty categories, and ISO `YYYY-MM-DD` date formatting.
+  * Robust duplicate prevention: automatically skips exact duplicate rows matching existing entries (date, category, amount, description).
+  * Informative import summary reporting count of imported expenses, duplicates skipped, and invalid rows filtered.
 * **Input Validation & Safety**:
   * Positive numerical validation for budget limits and amounts.
   * Formatted date validation (`YYYY-MM-DD`) defaulting to the current date if left blank.
   * Optional date filter validation with graceful prompt handling.
   * Index bounds checking for expense deletion options.
-  * Robust menu choice validation (options 1–7) and non-empty field checks.
+  * Robust menu choice validation (options 1–8) and non-empty field checks.
 
 ### CLI Menu Structure
 
@@ -147,16 +152,18 @@ Main Menu:
 4. View Expense History & Filter
 5. Export Expenses to CSV
 6. Delete Expense
-7. Exit
+7. Import Expenses from CSV
+8. Exit
 ```
 
 ### Core API & Package Modules
 
 #### `src.storage`
-Contains file I/O helper functions for JSON persistence and CSV export:
+Contains file I/O helper functions for JSON persistence and CSV export/import:
 * `load_from_json(filepath)`: Reads expenses and budgets from a JSON file, returning `(expenses, budgets)`.
 * `save_to_json(filepath, expenses, budgets)`: Writes expenses and budget dictionary to JSON.
 * `export_to_csv(filepath, expenses)`: Formats and exports expense entries to CSV.
+* `import_from_csv(filepath)`: Reads and parses a CSV file with headers (`Date`, `Category`, `Amount`, `Description`), validates each row, and returns `(valid_records, invalid_rows)`.
 
 #### `src.tracker` (`ExpenseTracker` Class)
 Encapsulates domain logic for expenses and budget management:
@@ -173,9 +180,10 @@ Encapsulates domain logic for expenses and budget management:
 | `get_category_totals()` | Aggregates spending per category as a dictionary. |
 | `filter_expenses(category, start_date, end_date)` | Filters expenses by optional category and inclusive date range (`YYYY-MM-DD`). |
 | `export_to_csv(filepath)` | Exports expense records to CSV via `src.storage.export_to_csv`. |
+| `import_expenses_from_csv(filepath)` | Imports valid rows from CSV, skips exact duplicates, persists changes to JSON, and returns `{ "imported": int, "duplicates_skipped": int, "invalid_rows": int }`. |
 
 #### `src.cli`
-Contains CLI input prompt helpers (`prompt_positive_float`, `prompt_date`, `prompt_string`), option handlers (`handle_add_expense`, `handle_delete_expense`, `handle_set_budget`, `handle_view_summary`, `handle_view_expenses`, `handle_export_csv`), and the primary menu loop (`main()`).
+Contains CLI input prompt helpers (`prompt_positive_float`, `prompt_date`, `prompt_string`), option handlers (`handle_add_expense`, `handle_delete_expense`, `handle_set_budget`, `handle_view_summary`, `handle_view_expenses`, `handle_export_csv`, `handle_import_csv`), and the primary menu loop (`main()`).
 
 #### `factory.orchestrator`
 Contains multi-agent automation routines:
@@ -217,7 +225,7 @@ Contains multi-agent automation routines:
    ```bash
    pytest -v
    ```
-   *Note: Test suite includes comprehensive unit tests mocking Gemini API calls (`genai.Client`) so live API requests are never issued during testing.*
+   *Note: Test suite includes comprehensive unit tests covering expense tracking, CSV import/export, duplicate detection, and malformed row filtering, with Gemini API calls mocked so live requests are never issued during testing.*
 
 6. **Run the Factory Orchestrator Pipeline**
    ```bash
