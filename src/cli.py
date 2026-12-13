@@ -215,6 +215,27 @@ def handle_export_csv(tracker: ExpenseTracker) -> None:
         print(f"Error exporting expenses to CSV: {e}")
 
 
+def handle_import_csv(tracker: ExpenseTracker) -> None:
+    """
+    CLI handler to prompt for CSV file path and display breakdown summary.
+    """
+    print("\n--- Import Expenses from CSV ---")
+    filepath = input("Enter CSV file path to import: ").strip()
+    if not filepath:
+        print("Error: File path cannot be empty.")
+        return
+
+    try:
+        summary = tracker.import_expenses_from_csv(filepath)
+        print("\n================ Import Summary ================")
+        print(f"Imported Expenses:   {summary['imported']}")
+        print(f"Duplicates Skipped:  {summary['duplicates_skipped']}")
+        print(f"Invalid Rows:        {summary['invalid_rows']}")
+        print("================================================")
+    except Exception as e:
+        print(f"Error importing CSV file: {e}")
+
+
 def main() -> None:
     """
     Main entry point for the Expense Tracker CLI application.
@@ -230,9 +251,10 @@ def main() -> None:
         print("4. View Expense History & Filter")
         print("5. Export Expenses to CSV")
         print("6. Delete Expense")
-        print("7. Exit")
+        print("7. Import Expenses from CSV")
+        print("8. Exit")
 
-        choice = input("Select an option (1-7): ").strip()
+        choice = input("Select an option (1-8): ").strip()
 
         if choice == "1":
             handle_add_expense(tracker)
@@ -247,7 +269,9 @@ def main() -> None:
         elif choice == "6":
             handle_delete_expense(tracker)
         elif choice == "7":
+            handle_import_csv(tracker)
+        elif choice == "8":
             print("Thank you for using Personal Expense Tracker. Goodbye!")
             sys.exit(0)
         else:
-            print("Invalid choice! Please enter a number between 1 and 7.")
+            print("Invalid choice! Please enter a number between 1 and 8.")

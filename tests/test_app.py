@@ -1,3 +1,4 @@
+import csv
 import json
 from unittest.mock import MagicMock
 
@@ -52,6 +53,46 @@ def test_storage_helpers(tmp_path):
     loaded_exp, loaded_bud = storage.load_from_json(json_path)
     assert loaded_exp == expenses
     assert loaded_bud == budgets
+
+
+def test_import_from_csv_storage_valid_and_invalid(tmp_path):
+    csv_file = tmp_path / "expenses.csv"
+    with open(csv_file, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["Date", "Category", "Amount", "Description"])
+        writer.writerow(["2023-05-01", "Food", "12.50", "Coffee"])
+        writer.writerow(["2023-05-02", "Rent", "-50.00", "Invalid negative amount"])
+        writer.writerow(["invalid-date", "Utilities", "100.00", "Invalid date"])
+        writer.writerow(["2023-05-03", "", "25.00", "Empty category"])
+        writer.writerow(["2023-05-04", "Entertainment", "45.00", "Movie"])
+
+    records, invalid_count = storage.import_from_csv(str(csv_file))
+    assert invalid_count == 3
+    assert len(records) == 2
+    assert records[0] == {"date": "2023-05-01", "category": "Food", "amount": 12.5, "description": "Coffee"}
+    assert records[1] == {"date": "2023-05-04", "category": "Entertainment", "amount": 45.0, "description": "Movie"}
+
+
+def test_import_expenses_from_csv_tracker_duplicate_detection(tracker, tmp_path):
+    tracker.add_expense(12.50, "Food", "2023-05-01", "Coffee")
+
+    csv_file = tmp_path / "import.csv"
+    with open(csv_file, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["Date", "Category", "Amount", "Description"])
+        writer.writerow(["2023-05-01", "food", "12.50", "Coffee"])
+        writer.writerow(["2023-05-02", "Shopping", "30.00", "Shirt"])
+        writer.writerow(["2023-05-02", "Shopping", "30.00", "Shirt"])
+
+    summary = tracker.import_expenses_from_csv(str(csv_file))
+    assert summary == {"imported": 1, "duplicates_skipped": 2, "invalid_rows": 0}
+    assert len(tracker.expenses) == 2
+    assert tracker.expenses[1]["category"] == "Shopping"
+
+
+def test_import_expenses_from_csv_nonexistent_file(tracker):
+    summary = tracker.import_expenses_from_csv("nonexistent_file.csv")
+    assert summary == {"imported": 0, "duplicates_skipped": 0, "invalid_rows": 0}
 
 
 def test_extract_tokens_valid():
