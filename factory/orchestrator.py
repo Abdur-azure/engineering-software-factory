@@ -43,8 +43,9 @@ def generate_with_retry(contents: str, config: types.GenerateContentConfig):
     """Calls Gemini with exponential backoff and model fallback on 503/429 spikes."""
     last_err = None
     for model_name in MODELS:
-        for attempt in range(1, 4):
+        for attempt in range(1, 3):
             try:
+                time.sleep(3) # pace requests to avoid hitting rate limits
                 return client.models.generate_content(
                     model=model_name,
                     contents=contents,

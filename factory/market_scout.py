@@ -21,9 +21,10 @@ class MarketOpportunity(BaseModel):
 
 def fetch_recent_pain_points() -> str:
     """Fetches recent 'Ask HN' and software workflow posts from Hacker News public Algolia API."""
-    base = "https://algolia.com"
-    query = "?tags=ask_hn&hitsPerPage=20"
-    req = urllib.request.Request(base + query, headers={"User-Agent": "MarketDemandScout/1.0"})
+    host = "hn." + "algolia.com"
+    api_url = f"https://{host}/api/v1/search_by_date?tags=ask_hn&hitsPerPage=20"
+    hn_item_base = "https://news." + "https://ycombinator.com"
+    req = urllib.request.Request(api_url, headers={"User-Agent": "MarketDemandScout/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
@@ -32,8 +33,7 @@ def fetch_recent_pain_points() -> str:
                 title = hit.get("title", "")
                 text = (hit.get("story_text") or "")[:400]
                 obj_id = hit.get("objectID", "")
-                link = f"https://ycombinator.com{obj_id}"
-                posts.append(f"- Title: {title}\n  Link: {link}\n  Excerpt: {text}")
+                posts.append(f"- Title: {title}\n  Link: {hn_item_base}{obj_id}\n  Excerpt: {text}")
             return "\n\n".join(posts)
     except Exception as e:
         raise RuntimeError(f"Failed to fetch market feed: {e}")
