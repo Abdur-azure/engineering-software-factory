@@ -71,6 +71,38 @@ def export_to_csv(filepath: str, expenses: List[Dict[str, Any]]) -> str:
     return filepath
 
 
+def export_monthly_report_csv(filepath: str, year_month: str, summary_data: Dict[str, Any]) -> str:
+    """
+    Export monthly spending summary report to a CSV file.
+    """
+    if not filepath or not filepath.strip():
+        filepath = f"monthly_report_{year_month}.csv"
+    if not filepath.endswith(".csv"):
+        filepath += ".csv"
+
+    category_totals = summary_data.get("category_totals", {})
+    budget_limits = summary_data.get("budget_limits", {})
+    category_variances = summary_data.get("category_variances", {})
+
+    all_categories = sorted(set(list(category_totals.keys()) + list(budget_limits.keys())))
+
+    with open(filepath, mode="w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.writer(csv_file)
+        writer.writerow(["Monthly Spending Summary Report", year_month])
+        writer.writerow(["Total Spending", f"{summary_data.get('total_spending', 0.0):.2f}"])
+        writer.writerow(["Daily Average Spending", f"{summary_data.get('daily_average', 0.0):.2f}"])
+        writer.writerow([])
+        writer.writerow(["Category", "Spent", "Budget Limit", "Variance"])
+        for cat in all_categories:
+            spent = category_totals.get(cat, 0.0)
+            budget = budget_limits.get(cat)
+            budget_str = f"{budget:.2f}" if budget is not None else "N/A"
+            variance = category_variances.get(cat, 0.0)
+            writer.writerow([cat, f"{spent:.2f}", budget_str, f"{variance:.2f}"])
+
+    return filepath
+
+
 def import_from_csv(filepath: str) -> Tuple[List[Dict[str, Any]], int]:
     """
     Read CSV file with headers Date, Category, Amount, Description,

@@ -2,7 +2,7 @@
 
 > **Net Output:** `1 (one) poteto` 🥔 | **Rigor Score:** `99.4%` | **Telemetry:** Real-time Gemini API Token & Execution Timing Metrics
 
-A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes a local **Personal Expense & Budget Tracker CLI** for managing software factory operational expenses, complete with **Execution Timing & Token Usage Telemetry** for all multi-agent factory orchestration, as well as an **LLM Plan Validator & AST Diff Checker**!
+A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes a local **Personal Expense & Budget Tracker CLI** for managing software factory operational expenses, complete with **Monthly Spending Analytics & Trend Reporting**, **Execution Timing & Token Usage Telemetry** for all multi-agent factory orchestration, as well as an **LLM Plan Validator & AST Diff Checker**!
 
 ---
 
@@ -99,7 +99,7 @@ The software factory operates via an autonomous 5-stage agent loop powered by Go
 
 ## 💳 Personal Expense & Budget Tracker CLI (`app.py`)
 
-A modular interactive command-line tool built to log spending, track category budget limits, monitor spending progress, filter history, delete expense entries, export expenses to CSV, import expenses from CSV files with duplicate detection, and validate LLM-generated execution plans and code diffs.
+A modular interactive command-line tool built to log spending, track category budget limits, monitor spending progress, filter history, delete expense entries, export expenses to CSV, import expenses from CSV files with duplicate detection, analyze monthly spending & trend reports, and validate LLM-generated execution plans and code diffs.
 
 ### Codebase Architecture (`src/` Package Structure)
 
@@ -114,9 +114,9 @@ enterprise-software-factory/
 ├── src/
 │   ├── __init__.py         # Package initialization
 │   ├── plan_validator.py   # LLM markdown plan parsing, AST code inspection & patch simulation
-│   ├── storage.py          # Data persistence logic (JSON file load/save, CSV export & import)
-│   ├── tracker.py          # Core business logic, ExpenseTracker class & LLM plan/validation state
-│   └── cli.py              # Interactive CLI prompts, menu handlers, and main program loop
+│   ├── storage.py          # Data persistence logic (JSON file load/save, CSV export, import & report generation)
+│   ├── tracker.py          # Core business logic, ExpenseTracker class, analytics & LLM plan/validation state
+│   └── cli.py              # Interactive CLI prompts, menu handlers, monthly analytics sub-menu, and main program loop
 └── tests/
     └── test_app.py         # Comprehensive test suite covering domain features, AST validator & unit tests
 ```
@@ -129,28 +129,29 @@ enterprise-software-factory/
 * **Category Budgeting**: Set monthly spending limits per category to track budget allocation.
 * **Automatic JSON Persistence**: Automatically loads existing expense records and budget data from `data.json` upon initialization, and updates `data.json` whenever an expense is added, deleted, imported, or a budget limit is changed.
 * **Spending Summaries**: Display real-time total expenditures alongside per-category breakdown and budget status alerts (`OVER BUDGET` vs. `OK`).
+* **Monthly Analytics & Trend Reporting**:
+  * **Monthly Summaries**: Filter spending for any given `YYYY-MM` month to calculate total spending, daily average spending, category breakdown, budget limits, and budget variances.
+  * **Month-over-Month (MoM) Trends**: Chronologically aggregate monthly spending across recorded data and calculate month-over-month dollar and percentage changes.
+  * **Monthly Report Export**: Export detailed monthly summary reports including total spending, daily average, and per-category budget variance breakdowns directly to CSV files (`monthly_report_YYYY-MM.csv`).
 * **Expense Filtering & History View**: View full expense history or filter records interactively by case-insensitive category and inclusive date ranges (`YYYY-MM-DD`) displayed in formatted tables.
-* **CSV Export**: Export recorded expense entries into CSV format (`expenses.csv` by default).
-* **CSV Import & Row Validation**:
+* **CSV Export & Import**:
+  * Export recorded expense entries into standard CSV format (`expenses.csv` by default).
+  * Export formatted monthly spending summary reports to CSV.
   * Bulk import expenses from external CSV files with header matching (`Date`, `Category`, `Amount`, `Description`).
   * Strict row validation: enforces positive numerical amounts, non-empty categories, and ISO `YYYY-MM-DD` date formatting.
   * Robust duplicate prevention: automatically skips exact duplicate rows matching existing entries (date, category, amount, description).
   * Informative import summary reporting count of imported expenses, duplicates skipped, and invalid rows filtered.
 * **LLM Plan Validator & AST Diff Checker (`src/plan_validator.py`)**:
   * **Markdown Plan Parser**: Parses unstructured LLM execution text or markdown checklists into structured tasks, sections, and completion statistics (`parse_markdown_plan`). Supports both checkbox items (`- [ ]`, `- [x]`) and numbered/bulleted lists.
-  * **AST Syntax & Pattern Inspector**: Statically inspects Python code using the `ast` module (`inspect_ast_code`, `ASTPatternVisitor`) to catch syntax errors before execution and flag risky patterns:
-    * `dangerous_builtin`: Detects invocation of `eval()` or `exec()`.
-    * `insecure_subprocess_shell`: Flags subprocess calls (`run`, `Popen`, `call`, `check_output`) with `shell=True`.
-    * `bare_except`: Detects unhandled `except:` clauses.
-    * `wildcard_import`: Flags namespace pollution via `from module import *`.
-    * `hardcoded_secret`: Identifies potential hardcoded API keys, tokens, and passwords assigned to constants.
+  * **AST Syntax & Pattern Inspector**: Statically inspects Python code using the `ast` module (`inspect_ast_code`, `ASTPatternVisitor`) to catch syntax errors before execution and flag risky patterns (`dangerous_builtin`, `insecure_subprocess_shell`, `bare_except`, `wildcard_import`, `hardcoded_secret`).
   * **Isolated Patch Execution Simulator**: Pre-validates diffs against the existing codebase (`simulate_diff_execution`) in an isolated temporary directory, applying file modifications and executing the test suite (e.g. `pytest`) prior to applying changes.
 * **Input Validation & Safety**:
   * Positive numerical validation for budget limits and amounts.
   * Formatted date validation (`YYYY-MM-DD`) defaulting to the current date if left blank.
+  * Month validation (`YYYY-MM`) defaulting to the current month if left blank.
   * Optional date filter validation with graceful prompt handling.
   * Index bounds checking for expense deletion options.
-  * Robust menu choice validation (options 1–9) and non-empty field checks.
+  * Robust menu choice validation (options 1–10) and non-empty field checks.
 
 ### CLI Menu Structure
 
@@ -164,7 +165,18 @@ Main Menu:
 6. Delete Expense
 7. Import Expenses from CSV
 8. LLM Plan Validator & AST Checker
-9. Exit
+9. Monthly Spending Analytics & Trends
+10. Exit
+```
+
+#### Monthly Analytics Sub-Menu
+
+```text
+--- Monthly Spending Analytics & Trend Reporting ---
+1. View Monthly Summary Report
+2. View Spending Trends (Month-over-Month)
+3. Export Monthly Report to CSV
+4. Back to Main Menu
 ```
 
 #### LLM Plan Validator Sub-Menu
@@ -188,14 +200,15 @@ Contains AST visitors, plan parsers, and patch simulation logic:
 * `simulate_diff_execution(code_changes, base_dir=None, test_command=None)`: Copies project files to a sandboxed temporary directory, writes candidate file changes, and executes the test command (default: `pytest -v`) to verify changes safely.
 
 #### `src.storage`
-Contains file I/O helper functions for JSON persistence and CSV export/import:
+Contains file I/O helper functions for JSON persistence, CSV export/import, and monthly report exports:
 * `load_from_json(filepath)`: Reads expenses and budgets from a JSON file, returning `(expenses, budgets)`.
 * `save_to_json(filepath, expenses, budgets)`: Writes expenses and budget dictionary to JSON.
 * `export_to_csv(filepath, expenses)`: Formats and exports expense entries to CSV.
+* `export_monthly_report_csv(filepath, year_month, summary_data)`: Formats and exports a monthly summary report (total spending, daily average, and per-category breakdown with variances) to a CSV file.
 * `import_from_csv(filepath)`: Reads and parses a CSV file with headers (`Date`, `Category`, `Amount`, `Description`), validates each row, and returns `(valid_records, invalid_rows)`.
 
 #### `src.tracker` (`ExpenseTracker` Class)
-Encapsulates domain logic for expenses, budgets, plans, and code verification:
+Encapsulates domain logic for expenses, budgets, monthly analytics, plans, and code verification:
 
 | Method | Description |
 | :--- | :--- |
@@ -208,14 +221,17 @@ Encapsulates domain logic for expenses, budgets, plans, and code verification:
 | `get_total_spending()` | Returns total sum of all logged expenses. |
 | `get_category_totals()` | Aggregates spending per category as a dictionary. |
 | `filter_expenses(category, start_date, end_date)` | Filters expenses by optional category and inclusive date range (`YYYY-MM-DD`). |
+| `get_monthly_summary(year_month)` | Aggregates expenditures by target `YYYY-MM` month, computing category totals, budget limits, budget variances, and daily average spending. |
+| `get_spending_trends()` | Chronologically aggregates monthly spending across all recorded data and calculates month-over-month (MoM) dollar and percentage changes. |
 | `export_to_csv(filepath)` | Exports expense records to CSV via `src.storage.export_to_csv`. |
-| `import_expenses_from_csv(filepath)` | Imports valid rows from CSV, skips exact duplicates, persists changes to JSON, and returns `{ "imported": int, "duplicates_skipped": int, "invalid_rows": int }`. |
+| `export_monthly_report_csv(year_month, filepath)` | Exports monthly spending summary report for a given month to CSV via `src.storage.export_monthly_report_csv`. |
+| `import_expenses_from_csv(filepath)` | Imports valid rows from CSV, skips exact duplicates, persists changes to JSON, and returns summary metrics. |
 | `add_plan(title, markdown_content)` | Parses an LLM markdown plan, stores it in `self.plans`, and returns the structured plan dict. |
 | `validate_code(code_str, filename="<string>")` | Performs AST syntax and pattern analysis on Python source code and records the report in `self.validation_results`. |
 | `simulate_patch(code_changes, test_command=None)` | Executes patch simulation in an isolated environment against local tests via `simulate_diff_execution`. |
 
 #### `src.cli`
-Contains CLI input prompt helpers (`prompt_positive_float`, `prompt_date`, `prompt_string`), option handlers (`handle_add_expense`, `handle_delete_expense`, `handle_set_budget`, `handle_view_summary`, `handle_view_expenses`, `handle_export_csv`, `handle_import_csv`, `handle_plan_validator`), and the primary menu loop (`main()`).
+Contains CLI input prompt helpers (`prompt_positive_float`, `prompt_date`, `prompt_year_month`, `prompt_string`), option handlers (`handle_add_expense`, `handle_delete_expense`, `handle_set_budget`, `handle_view_summary`, `handle_view_expenses`, `handle_export_csv`, `handle_import_csv`, `handle_monthly_analytics`, `handle_plan_validator`), and the primary menu loop (`main()`).
 
 #### `factory.orchestrator`
 Contains multi-agent automation routines:
@@ -257,7 +273,7 @@ Contains multi-agent automation routines:
    ```bash
    pytest -v
    ```
-   *Note: Test suite includes comprehensive unit tests covering expense tracking, CSV import/export, duplicate detection, malformed row filtering, markdown plan parsing, AST syntax/pattern checks, and patch simulation, with Gemini API calls mocked so live requests are never issued during testing.*
+   *Note: Test suite includes comprehensive unit tests covering expense tracking, CSV import/export, duplicate detection, malformed row filtering, monthly spending summaries, month-over-month trend reporting, markdown plan parsing, AST syntax/pattern checks, and patch simulation, with Gemini API calls mocked so live requests are never issued during testing.*
 
 6. **Run the Factory Orchestrator Pipeline**
    ```bash

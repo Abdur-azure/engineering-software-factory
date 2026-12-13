@@ -101,6 +101,100 @@ def test_import_expenses_from_csv_nonexistent_file(tracker):
     assert summary == {"imported": 0, "duplicates_skipped": 0, "invalid_rows": 0}
 
 
+def test_get_monthly_summary(tracker):
+    tracker.set_budget("Food", 300.0)
+    tracker.set_budget("Rent", 1000.0)
+
+    tracker.add_expense(150.0, "Food", "2023-05-10", "Groceries")
+    tracker.add_expense(50.0, "Food", "2023-05-20", "Dining out")
+    tracker.add_expense(1000.0, "Rent", "2023-05-01", "May Rent")
+    tracker.add_expense(80.0, "Entertainment", "2023-05-15", "Concert")
+    tracker.add_expense(200.0, "Food", "2023-06-01", "June Groceries")
+
+    summary = tracker.get_monthly_summary("2023-05")
+
+    assert summary["year_month"] == "2023-05"
+    assert summary["total_spending"] == 1280.0
+    assert summary["days_in_month"] == 31
+    assert summary["daily_average"] == round(1280.0 / 31, 2)
+    assert summary["category_totals"] == {"Food": 200.0, "Rent": 1000.0, "Entertainment": 80.0}
+    assert summary["budget_limits"] == {"Food": 300.0, "Rent": 1000.0}
+    assert summary["category_variances"]["Food"] == 100.0
+    assert summary["category_variances"]["Rent"] == 0.0
+    assert summary["category_variances"]["Entertainment"] == -80.0
+
+
+def test_get_monthly_summary_invalid_format(tracker):
+    with pytest.raises(ValueError, match="Invalid year_month format"):
+        tracker.get_monthly_summary("2023/05")
+
+
+def test_get_spending_trends(tracker):
+    tracker.add_expense(100.0, "Food", "2023-01-15", "Jan food")
+    tracker.add_expense(150.0, "Food", "2023-02-10", "Feb food")
+    tracker.add_expense(300.0, "Rent", "2023-02-01", "Feb rent")
+    tracker.add_expense(225.0, "Food", "2023-03-20", "Mar food")
+
+    trends = tracker.get_spending_trends()
+
+    assert len(trends) == 3
+    assert trends[0] == {
+        "year_month": "2023-01",
+        "total_spending": 100.0,
+        "mom_change_amount": 0.0,
+        "mom_change_percentage": 0.0,
+    }
+    assert trends[1] == {
+        "year_month": "2023-02",
+        "total_spending": 450.0,
+        "mom_change_amount": 350.0,
+        "mom_change_percentage": 350.0,
+    }
+    assert trends[2] == {
+        "year_month": "2023-03",
+        "total_spending": 225.0,
+        "mom_change_amount": -225.0,
+        "mom_change_percentage": -50.0,
+    }
+
+
+def test_export_monthly_report_csv_storage(tmp_path):
+    summary_data = {
+        "year_month": "2023-05",
+        "total_spending": 500.0,
+        "daily_average": 16.13,
+        "days_in_month": 31,
+        "category_totals": {"Food": 200.0, "Utilities": 300.0},
+        "budget_limits": {"Food": 250.0},
+        "category_variances": {"Food": 50.0, "Utilities": -300.0},
+    }
+    output_file = str(tmp_path / "report.csv")
+    saved_path = storage.export_monthly_report_csv(output_file, "2023-05", summary_data)
+
+    assert saved_path == output_file
+    with open(saved_path, "r", encoding="utf-8") as f:
+        content = f.read()
+        assert "Monthly Spending Summary Report,2023-05" in content
+        assert "Total Spending,500.00" in content
+        assert "Daily Average Spending,16.13" in content
+        assert "Food,200.00,250.00,50.00" in content
+        assert "Utilities,300.00,N/A,-300.00" in content
+
+
+def test_export_monthly_report_csv_tracker(tracker, tmp_path):
+    tracker.set_budget("Food", 300.0)
+    tracker.add_expense(100.0, "Food", "2023-04-10", "Groceries")
+    csv_file = str(tmp_path / "april_report.csv")
+
+    exported_file = tracker.export_monthly_report_csv("2023-04", csv_file)
+    assert exported_file == csv_file
+
+    with open(exported_file, "r", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+        assert rows[0] == ["Monthly Spending Summary Report", "2023-04"]
+        assert rows[1] == ["Total Spending", "100.00"]
+
+
 def test_extract_tokens_valid():
     mock_resp = MagicMock()
     mock_resp.usage_metadata = MagicMock(
@@ -184,8 +278,6 @@ def test_run_pipeline_execution_time_and_token_logging(tmp_path, monkeypatch, ca
         "total_tokens": 740
     }
 
-
-# --- NEW FEATURE UNIT TESTS FOR LLM PLAN VALIDATOR AND AST CHECKER ---
 
 def test_parse_markdown_plan():
     markdown_plan = """# LLM Implementation Plan

@@ -41,6 +41,22 @@ def prompt_date(prompt_text: str) -> str:
             print("Error: Invalid date format. Please use YYYY-MM-DD.")
 
 
+def prompt_year_month(prompt_text: str) -> str:
+    """
+    Prompts user for a YYYY-MM month string. Defaults to current month if left blank.
+    """
+    default_ym = datetime.now().strftime("%Y-%m")
+    while True:
+        raw_input = input(f"{prompt_text} (default: {default_ym}): ").strip()
+        if not raw_input:
+            return default_ym
+        try:
+            valid_dt = datetime.strptime(raw_input, "%Y-%m")
+            return valid_dt.strftime("%Y-%m")
+        except ValueError:
+            print("Error: Invalid month format. Please use YYYY-MM.")
+
+
 def prompt_string(prompt_text: str, required: bool = True) -> str:
     """
     Prompts user for text input with optional requirement validation.
@@ -236,6 +252,72 @@ def handle_import_csv(tracker: ExpenseTracker) -> None:
         print(f"Error importing CSV file: {e}")
 
 
+def handle_monthly_analytics(tracker: ExpenseTracker) -> None:
+    """
+    CLI handler for Monthly Spending Analytics & Trend Reporting sub-menu.
+    """
+    while True:
+        print("\n--- Monthly Spending Analytics & Trend Reporting ---")
+        print("1. View Monthly Summary Report")
+        print("2. View Spending Trends (Month-over-Month)")
+        print("3. Export Monthly Report to CSV")
+        print("4. Back to Main Menu")
+
+        choice = input("Select an option (1-4): ").strip()
+
+        if choice == "1":
+            ym = prompt_year_month("Enter target month (YYYY-MM)")
+            try:
+                summary = tracker.get_monthly_summary(ym)
+                print(f"\n================ Monthly Summary: {ym} ================")
+                print(f"Total Spending:        ${summary['total_spending']:.2f}")
+                print(f"Daily Average Spending: ${summary['daily_average']:.2f} ({summary['days_in_month']} days)")
+                print("-" * 65)
+                print(f"{'Category':<18} | {'Spent':<10} | {'Budget Limit':<12} | {'Variance':<12}")
+                print("-" * 65)
+                cats = sorted(set(list(summary['category_totals'].keys()) + list(summary['budget_limits'].keys())))
+                if not cats:
+                    print("No expenditure or budget limit recorded for this month.")
+                for cat in cats:
+                    spent = summary['category_totals'].get(cat, 0.0)
+                    limit = summary['budget_limits'].get(cat)
+                    limit_str = f"${limit:.2f}" if limit is not None else "N/A"
+                    var_val = summary['category_variances'].get(cat, 0.0)
+                    var_str = f"${var_val:.2f}"
+                    print(f"{cat:<18} | ${spent:<9.2f} | {limit_str:<12} | {var_str:<12}")
+                print("==========================================================")
+            except ValueError as e:
+                print(f"Error: {e}")
+
+        elif choice == "2":
+            trends = tracker.get_spending_trends()
+            print("\n================ Spending Trends (MoM) ================")
+            if not trends:
+                print("No expenses recorded across any month.")
+            else:
+                print(f"{'Month (YYYY-MM)':<16} | {'Total Spent':<12} | {'MoM Change ($)':<14} | {'MoM Change (%)':<14}")
+                print("-" * 65)
+                for t in trends:
+                    pct_str = f"{t['mom_change_percentage']:+.2f}%"
+                    amt_str = f"${t['mom_change_amount']:+.2f}"
+                    print(f"{t['year_month']:<16} | ${t['total_spending']:<11.2f} | {amt_str:<14} | {pct_str:<14}")
+            print("=======================================================")
+
+        elif choice == "3":
+            ym = prompt_year_month("Enter target month for report (YYYY-MM)")
+            filename = input(f"Enter output CSV file path [monthly_report_{ym}.csv]: ").strip()
+            try:
+                saved_file = tracker.export_monthly_report_csv(ym, filename)
+                print(f"Successfully exported monthly report for '{ym}' to '{saved_file}'.")
+            except Exception as e:
+                print(f"Error exporting monthly report to CSV: {e}")
+
+        elif choice == "4":
+            break
+        else:
+            print("Invalid choice! Please enter a number between 1 and 4.")
+
+
 def handle_plan_validator(tracker: ExpenseTracker) -> None:
     """
     CLI handler for LLM Plan Validator and AST Diff Checker menu options.
@@ -370,9 +452,10 @@ def main() -> None:
         print("6. Delete Expense")
         print("7. Import Expenses from CSV")
         print("8. LLM Plan Validator & AST Checker")
-        print("9. Exit")
+        print("9. Monthly Spending Analytics & Trends")
+        print("10. Exit")
 
-        choice = input("Select an option (1-9): ").strip()
+        choice = input("Select an option (1-10): ").strip()
 
         if choice == "1":
             handle_add_expense(tracker)
@@ -391,7 +474,9 @@ def main() -> None:
         elif choice == "8":
             handle_plan_validator(tracker)
         elif choice == "9":
+            handle_monthly_analytics(tracker)
+        elif choice == "10":
             print("Thank you for using Personal Expense Tracker. Goodbye!")
             sys.exit(0)
         else:
-            print("Invalid choice! Please enter a number between 1 and 9.")
+            print("Invalid choice! Please enter a number between 1 and 10.")
