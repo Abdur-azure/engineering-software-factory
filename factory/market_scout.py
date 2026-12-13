@@ -3,6 +3,7 @@ import os
 import re
 import time
 import urllib.request
+
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
@@ -117,7 +118,7 @@ def run_scout():
         f"### 🔥 Validated Pain Point (Demand Score: {opp.demand_score}/10)\n{opp.pain_point_summary}\n\n"
         f"### 🛠️ Proposed Python MVP Spec\n{opp.proposed_mvp_spec}\n\n"
         f"### 🔗 Source Discussions\n" + "\n".join(f"- {u}" for u in opp.source_urls) + "\n\n"
-        f"---\n*To build this automatically, add the **`ai-build`** label to this issue.*"
+        "---\n*To build this automatically, add the **`ai-build`** label to this issue.*"
     )
 
     with open(".demand_issue.json", "w", encoding="utf-8") as f:

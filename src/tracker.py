@@ -1,21 +1,28 @@
 """
-Core business logic and ExpenseTracker class.
+Core business logic and ExpenseTracker class with LLM Plan and AST state management.
 """
 
 from typing import Any, Dict, List, Optional
 
+from src.plan_validator import (
+    inspect_ast_code,
+    parse_markdown_plan,
+    simulate_diff_execution,
+)
 from src.storage import export_to_csv, import_from_csv, load_from_json, save_to_json
 
 
 class ExpenseTracker:
     """
-    Manages expense records and budget allocations for categories.
+    Manages expense records, budget allocations, and LLM plan/validation states.
     """
 
     def __init__(self, data_filepath: str = "data.json") -> None:
         self.data_filepath = data_filepath
         self.expenses: List[Dict[str, Any]] = []
         self.budgets: Dict[str, float] = {}
+        self.plans: List[Dict[str, Any]] = []
+        self.validation_results: List[Dict[str, Any]] = []
         self.load_from_json(data_filepath)
 
     def save_to_json(self, filepath: Optional[str] = None) -> None:
@@ -160,3 +167,32 @@ class ExpenseTracker:
             "duplicates_skipped": duplicates_skipped,
             "invalid_rows": invalid_rows,
         }
+
+    def add_plan(self, title: str, markdown_content: str) -> Dict[str, Any]:
+        """
+        Parses an LLM markdown plan and adds it to the plan checklist tracker.
+        """
+        parsed = parse_markdown_plan(markdown_content)
+        if title:
+            parsed["title"] = title
+        self.plans.append(parsed)
+        return parsed
+
+    def validate_code(self, code_str: str, filename: str = "<string>") -> Dict[str, Any]:
+        """
+        Inspects Python code AST for syntax validity and error patterns.
+        """
+        res = inspect_ast_code(code_str, filename=filename)
+        self.validation_results.append({
+            "filename": filename,
+            "result": res
+        })
+        return res
+
+    def simulate_patch(
+        self, code_changes: Dict[str, str], test_command: Optional[List[str]] = None
+    ) -> Dict[str, Any]:
+        """
+        Simulates patch execution against local test suite.
+        """
+        return simulate_diff_execution(code_changes, test_command=test_command)
