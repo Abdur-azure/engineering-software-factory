@@ -4,7 +4,7 @@ Core business logic and ExpenseTracker class.
 
 from typing import Any, Dict, List, Optional
 
-from src.storage import export_to_csv, load_from_json, save_to_json
+from src.storage import export_to_csv, import_from_csv, load_from_json, save_to_json
 
 
 class ExpenseTracker:
@@ -112,3 +112,51 @@ class ExpenseTracker:
         Export recorded expenses to a CSV file.
         """
         return export_to_csv(filepath, self.expenses)
+
+    def import_expenses_from_csv(self, filepath: str) -> Dict[str, int]:
+        """
+        Process valid CSV rows, skip exact duplicates matching existing expenses
+        (date, category, amount, description), persist updated expenses to data.json,
+        and return summary dict with keys imported, duplicates_skipped, and invalid_rows.
+        """
+        valid_records, invalid_rows = import_from_csv(filepath)
+        imported_count = 0
+        duplicates_skipped = 0
+
+        for rec in valid_records:
+            cat_clean = rec["category"].strip().capitalize()
+            desc_clean = rec["description"].strip()
+            amt = float(rec["amount"])
+            date_str = rec["date"]
+
+            is_duplicate = False
+            for exp in self.expenses:
+                if (
+                    exp.get("date") == date_str
+                    and exp.get("category", "").strip().capitalize() == cat_clean
+                    and abs(float(exp.get("amount", 0.0)) - amt) < 1e-6
+                    and exp.get("description", "").strip() == desc_clean
+                ):
+                    is_duplicate = True
+                    break
+
+            if is_duplicate:
+                duplicates_skipped += 1
+            else:
+                self.expenses.append(
+                    {
+                        "amount": amt,
+                        "category": cat_clean,
+                        "date": date_str,
+                        "description": desc_clean,
+                    }
+                )
+                imported_count += 1
+
+        self.save_to_json()
+
+        return {
+            "imported": imported_count,
+            "duplicates_skipped": duplicates_skipped,
+            "invalid_rows": invalid_rows,
+        }

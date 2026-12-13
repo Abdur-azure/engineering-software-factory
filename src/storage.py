@@ -1,10 +1,11 @@
 """
-Storage persistence helper functions (JSON loading/saving and CSV export logic).
+Storage persistence helper functions (JSON loading/saving, CSV export, and CSV import logic).
 """
 
 import csv
 import json
 import os
+from datetime import datetime
 from typing import Any, Dict, List, Tuple
 
 
@@ -63,8 +64,76 @@ def export_to_csv(filepath: str, expenses: List[Dict[str, Any]]) -> str:
                     "Date": exp["date"],
                     "Category": exp["category"],
                     "Amount": f"{exp['amount']:.2f}",
-                    "Description": exp["description"],
+                    "Description": exp.get("description", ""),
                 }
             )
 
     return filepath
+
+
+def import_from_csv(filepath: str) -> Tuple[List[Dict[str, Any]], int]:
+    """
+    Read CSV file with headers Date, Category, Amount, Description,
+    validate rows (YYYY-MM-DD date, positive float amount, non-empty category),
+    and return valid record dicts alongside invalid row count.
+    """
+    if not os.path.exists(filepath):
+        return [], 0
+
+    valid_records: List[Dict[str, Any]] = []
+    invalid_rows = 0
+
+    try:
+        with open(filepath, mode="r", encoding="utf-8-sig") as csv_file:
+            reader = csv.DictReader(csv_file)
+            if reader.fieldnames is None:
+                return [], 0
+
+            for row in reader:
+                if not row:
+                    invalid_rows += 1
+                    continue
+
+                normalized_row = {
+                    (k.strip().lower() if k else ""): (v.strip() if v is not None else "")
+                    for k, v in row.items()
+                }
+
+                date_val = normalized_row.get("date", "")
+                category_val = normalized_row.get("category", "")
+                amount_val = normalized_row.get("amount", "")
+                desc_val = normalized_row.get("description", "")
+
+                if not category_val:
+                    invalid_rows += 1
+                    continue
+
+                try:
+                    amount_float = float(amount_val)
+                    if amount_float <= 0:
+                        invalid_rows += 1
+                        continue
+                except ValueError:
+                    invalid_rows += 1
+                    continue
+
+                try:
+                    valid_date = datetime.strptime(date_val, "%Y-%m-%d")
+                    date_str = valid_date.strftime("%Y-%m-%d")
+                except ValueError:
+                    invalid_rows += 1
+                    continue
+
+                valid_records.append(
+                    {
+                        "date": date_str,
+                        "category": category_val,
+                        "amount": amount_float,
+                        "description": desc_val,
+                    }
+                )
+    except Exception as e:
+        print(f"Error reading CSV file '{filepath}': {e}")
+        return [], 0
+
+    return valid_records, invalid_rows
