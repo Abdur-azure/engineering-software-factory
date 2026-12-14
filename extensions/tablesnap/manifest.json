@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "TableSnap: Point-and-Click Web Table & Data Scraper",
   "version": "1.0.0",
-  "description": "Extract any HTML table or structured web data into clean CSV, JSON, or Excel files in one click?100% locally in your browser.",
+  "description": "Extract any HTML table or structured web data into clean CSV, JSON, or Excel files in one click — 100% locally in your browser.",
   "permissions": [
     "activeTab",
     "storage",

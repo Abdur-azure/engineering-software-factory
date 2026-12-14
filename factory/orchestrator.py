@@ -245,7 +245,10 @@ def run_pipeline():
             f"Existing README:\n{current_readme}"
         ),
         config=types.GenerateContentConfig(
-            system_instruction="Output ONLY raw Markdown content for README.md. Do not include conversational intros, explanations, or markdown code fences wrapping the whole document."
+        system_instruction=(
+            "Output ONLY raw Markdown content for README.md. Do not include conversational intros, explanations, or markdown code fences wrapping the whole document. "
+            "Keep documentation strictly focused on the multi-agent factory and the Manifest V3 Chrome extensions in 'extensions/'."
+            )
         ),
     )
     track_tokens(doc_resp)
@@ -271,7 +274,7 @@ def run_pipeline():
         f"### 📂 File-Level Changes\n"
         f"{changed_files_md}\n"
         f"- **`tests/test_extensions.py`**: Added/updated automated Manifest V3 & JS validation tests for `{spec.title}`.\n"
-        f"- **`README.md`**: Updated documentation and CLI reference.\n\n"
+        f"- **`README.md`**: Updated extension and factory documentation.\n\n"
         f"### ⏱️ Execution & Token Usage\n"
         f"- Total Duration: {elapsed_time:.2f}s\n"
         f"- Total Tokens: {total_tokens} (Prompt: {total_prompt_tokens}, Candidate: {total_candidate_tokens})\n\n"
