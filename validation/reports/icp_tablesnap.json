@@ -1,0 +1,159 @@
+{
+  "extension_name": "TableSnap: Point-and-Click Web Table & Data Scraper",
+  "positioning_tested": "Point-and-click any HTML table on a webpage and export to CSV, JSON, or Excel 100% locally in your browser.",
+  "evaluations": [
+    {
+      "persona_name": "High-volume SDR Lead Builder (B2B Sales)",
+      "tech_savviness": "Medium",
+      "current_workaround": "Copy-pasting prospect names from directory grids into Google Sheets or using Apollo/Seamless",
+      "reaction": "Most modern lead databases and directories use infinite scrolling div containers, not standard HTML table tags. If it only sniffs table elements, it will fail on LinkedIn and modern SaaS directories.",
+      "calibrated_intent_anchor": "2 - Unlikely to install unless forced",
+      "intent_score": 2.0,
+      "top_objection": "Lack of auto-pagination and inability to map nested div cards into structured leads",
+      "winning_hook": "Extract multi-page directory tables to clean CSV in one click"
+    },
+    {
+      "persona_name": "Freelance Lead Generation Contractor (B2B Sales)",
+      "tech_savviness": "Medium",
+      "current_workaround": "Instant Data Scraper extension and Octoparse free tier",
+      "reaction": "I already have Instant Data Scraper and Web Scraper installed for free. Unless TableSnap automates clicking Next Page or handles complex pagination better, it does not replace my stack.",
+      "calibrated_intent_anchor": "3 - Might try if free, unlikely to keep or pay",
+      "intent_score": 3.0,
+      "top_objection": "Redundant with well-established free Chrome scraper extensions that already support pagination",
+      "winning_hook": "100% locally in your browser with zero data caps"
+    },
+    {
+      "persona_name": "Enterprise Sales Operations Director (B2B Sales)",
+      "tech_savviness": "High",
+      "current_workaround": "ZoomInfo corporate subscription with CRM sync APIs",
+      "reaction": "The manifest requests host permissions for all URLs. Enterprise IT policies strictly forbid installing unvetted extensions with broad host access due to data exfiltration risks.",
+      "calibrated_intent_anchor": "1 - Definitely would not install or use",
+      "intent_score": 1.0,
+      "top_objection": "Security and compliance blocker caused by all_urls host permission",
+      "winning_hook": "100% locally processed without external server transmission"
+    },
+    {
+      "persona_name": "Shopify Dropshipper (E-commerce)",
+      "tech_savviness": "Medium",
+      "current_workaround": "Highlighting competitor product titles and prices, pasting into Google Sheets",
+      "reaction": "Competitor stores and AliExpress do not present products as HTML tables; they use dynamic product card grids. A table scraper does nothing for visual storefront layouts.",
+      "calibrated_intent_anchor": "2 - Unlikely to install unless forced",
+      "intent_score": 2.0,
+      "top_objection": "Inability to parse non-table div/flexbox e-commerce product grids",
+      "winning_hook": "Point-and-click structured web data to clean CSV"
+    },
+    {
+      "persona_name": "B2B Wholesale Distributor Reseller (E-commerce)",
+      "tech_savviness": "Medium",
+      "current_workaround": "Manually copying legacy supplier portal price tables and fixing broken alignment in Excel",
+      "reaction": "My suppliers still use ancient web portals with massive HTML tables for inventory and tier pricing. Copying them directly into Excel scrambles the cells every week. This directly fixes that mess.",
+      "calibrated_intent_anchor": "4 - Would install immediately and use weekly",
+      "intent_score": 4.0,
+      "top_objection": "Potential failure on authenticated session tables behind complex enterprise logins",
+      "winning_hook": "Export any HTML table into clean Excel files in one click"
+    },
+    {
+      "persona_name": "Amazon FBA Private Label Seller (E-commerce)",
+      "tech_savviness": "Medium",
+      "current_workaround": "Helium 10 Xray and Keepa browser extensions",
+      "reaction": "I need ASINs, estimated monthly sales, and BSR history, not raw HTML table dumps. A generic table scraper does not give me the actionable Amazon seller metrics I pay for.",
+      "calibrated_intent_anchor": "2 - Unlikely to install unless forced",
+      "intent_score": 2.0,
+      "top_objection": "Lacks marketplace-specific data enrichment like revenue estimates and seller fees",
+      "winning_hook": "Extract structured web data into clean CSV"
+    },
+    {
+      "persona_name": "Junior Equity Research Associate (Financial Analyst)",
+      "tech_savviness": "High",
+      "current_workaround": "Excel Power Query Web Connector and Capital IQ terminal add-in",
+      "reaction": "Power Query already connects natively to web URLs and pulls tables straight into financial models without third-party extension compliance approval. Plus, corporate infosec blocks random extension installations.",
+      "calibrated_intent_anchor": "2 - Unlikely to install unless forced",
+      "intent_score": 2.0,
+      "top_objection": "Corporate infosec bans third-party extensions; Excel Power Query already does this natively",
+      "winning_hook": "100% locally in your browser"
+    },
+    {
+      "persona_name": "Crypto & Macro Independent Trader (Financial Analyst)",
+      "tech_savviness": "High",
+      "current_workaround": "Python scripts with pandas read_html() or Selenium",
+      "reaction": "Sometimes I just want to grab a historical table from an offbeat tracking site without opening VS Code and debugging headers. If it captures dynamic JavaScript tables into JSON instantly, it is mildly convenient.",
+      "calibrated_intent_anchor": "3 - Might try if free, unlikely to keep or pay",
+      "intent_score": 3.0,
+      "top_objection": "Not worth paying a subscription when pandas.read_html() is free and scriptable",
+      "winning_hook": "Point-and-click any HTML table and export to JSON"
+    },
+    {
+      "persona_name": "Corporate FP&A Reporting Analyst (Financial Analyst)",
+      "tech_savviness": "Medium",
+      "current_workaround": "Copying regulatory and tariff data from federal government portals into Excel",
+      "reaction": "Government and central bank websites have terrible legacy tables. Copy-pasting them into Excel splits headers, merges random cells, and wastes 45 minutes of manual cleanup every time. If this creates a clean XLSX, I need it.",
+      "calibrated_intent_anchor": "4 - Would install immediately and use weekly",
+      "intent_score": 4.0,
+      "top_objection": "Handling multi-tier merged headers and sub-headers without flattening them incorrectly",
+      "winning_hook": "Clean Excel files in one click — 100% locally in your browser"
+    },
+    {
+      "persona_name": "Political Science PhD Candidate (Graduate Student)",
+      "tech_savviness": "Low",
+      "current_workaround": "Manually highlighting voting records from municipal websites into Google Sheets",
+      "reaction": "I spend entire weekends copying historical election tables across dozens of state websites. My formatting always breaks when pasting into Sheets. A free one-click export tool would save my dissertation timeline.",
+      "calibrated_intent_anchor": "3 - Might try if free, unlikely to keep or pay",
+      "intent_score": 3.0,
+      "top_objection": "Zero research budget; cannot pay recurring monthly software subscriptions",
+      "winning_hook": "Export any HTML table or structured web data into clean CSV"
+    },
+    {
+      "persona_name": "Computer Science Graduate Student (Graduate Student)",
+      "tech_savviness": "High",
+      "current_workaround": "Writing a custom BeautifulSoup, Cheerio, or Playwright script",
+      "reaction": "Why would I install an extension with all_urls permissions when I can run document.querySelectorAll in DevTools or write a 5-line Python script? It introduces unnecessary browser overhead.",
+      "calibrated_intent_anchor": "1 - Definitely would not install or use",
+      "intent_score": 1.0,
+      "top_objection": "Trivial to replicate via browser DevTools console or Python for technical users",
+      "winning_hook": "Export to JSON in one click"
+    },
+    {
+      "persona_name": "Public Health Master Student (Graduate Student)",
+      "tech_savviness": "Medium",
+      "current_workaround": "Manually downloading PDF reports or copying messy WHO/CDC tables into SPSS",
+      "reaction": "Extracting epidemiological tables from legacy regional health agency websites is exhausting. If this converts those messy HTML tables straight into SPSS-ready CSV without corrupted delimiter characters, I would use it weekly.",
+      "calibrated_intent_anchor": "3 - Might try if free, unlikely to keep or pay",
+      "intent_score": 3.0,
+      "top_objection": "Lack of student discount and risk of tables being rendered inside PDFs or iframes",
+      "winning_hook": "Clean CSV or Excel files in one click"
+    },
+    {
+      "persona_name": "Fantasy Sports League Commissioner (Casual Web Reader)",
+      "tech_savviness": "Low",
+      "current_workaround": "Viewing stats directly on ESPN or screenshotting tables on mobile",
+      "reaction": "I have no reason to export tables to CSV or Excel. I just read the player stats on my screen or on my phone. Why would I want spreadsheets for a casual hobby?",
+      "calibrated_intent_anchor": "1 - Definitely would not install or use",
+      "intent_score": 1.0,
+      "top_objection": "Zero utility for everyday recreational reading; no workflow involving spreadsheets",
+      "winning_hook": "Extract any HTML table in one click"
+    },
+    {
+      "persona_name": "Wikipedia & Trivia Enthusiast (Casual Web Reader)",
+      "tech_savviness": "Low",
+      "current_workaround": "Highlighting text and pasting snippets into Apple Notes",
+      "reaction": "Wikipedia tables copy and paste reasonably well into basic documents already. Installing a permanent browser extension with full access to every website just for occasional trivia reading feels like massive overkill.",
+      "calibrated_intent_anchor": "2 - Unlikely to install unless forced",
+      "intent_score": 2.0,
+      "top_objection": "Massive security over-permissioning relative to an infrequent, low-value personal use case",
+      "winning_hook": "Point-and-click any HTML table"
+    },
+    {
+      "persona_name": "Deal Forum & Travel Hacker (Casual Web Reader)",
+      "tech_savviness": "Low",
+      "current_workaround": "Bookmarking browser tabs and comparing airline reward tables visually",
+      "reaction": "I look at forum award charts on FlyerTalk, but I never need to convert them into Excel files. I just want to book a ticket, not run quantitative data modeling.",
+      "calibrated_intent_anchor": "1 - Definitely would not install or use",
+      "intent_score": 1.0,
+      "top_objection": "Total mismatch between product output formats and casual consumer consumption habits",
+      "winning_hook": "100% locally in your browser"
+    }
+  ],
+  "top_icp_segment": "Non-technical corporate reporting analysts and wholesale catalog managers dealing regularly with messy legacy web portals (e.g., government databases, supplier portals) where native copy-pasting into Excel consistently corrupts cell alignment.",
+  "recommended_store_headline": "Export messy web tables directly into clean Excel & CSV — 100% private, no data leaves your browser.",
+  "top_feature_gap": "Automatic pagination traversal and parsing of modern dynamic CSS Grid/Flexbox containers (most target data today exists in div cards, not native table tags)."
+}

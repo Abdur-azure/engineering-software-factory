@@ -731,6 +731,20 @@ class WebScraperPopup {
           throw new Error('Cannot access the current tab');
         }
       }
+
+      // Ensure content.js and content.css are injected on-demand via activeTab + scripting
+      try {
+        await chrome.tabs.sendMessage(targetTabId, { action: 'ping' });
+      } catch (e) {
+        await chrome.scripting.insertCSS({
+          target: { tabId: targetTabId },
+          files: ['content.css']
+        });
+        await chrome.scripting.executeScript({
+          target: { tabId: targetTabId },
+          files: ['content.js']
+        });
+      }
       
       return new Promise((resolve, reject) => {
         const timeoutId = setTimeout(() => {

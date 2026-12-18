@@ -25,16 +25,12 @@ class WebScraperBackground {
       this.handleInstallation(details);
     });
 
-    // Handle messages between content script and popup
+        // Handle messages between content script and popup
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       this.handleMessage(message, sender, sendResponse);
     });
-
-    // Handle tab updates for dynamic content detection
-    chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-      this.handleTabUpdate(tabId, changeInfo, tab);
-    });
   }
+
 
   // ========================================================================
   // INSTALLATION HANDLER
@@ -79,46 +75,23 @@ class WebScraperBackground {
     }
   }
 
-  // ========================================================================
-  // TAB UPDATE HANDLER
-  // Monitor tab changes and re-inject content script if needed
-  // ========================================================================
-  handleTabUpdate(tabId, changeInfo, tab) {
-    // Re-inject content script if page is refreshed or changed
-    if (changeInfo.status === 'complete' && 
-        tab.url && 
-        !tab.url.startsWith('chrome://')) {
-      this.ensureContentScriptInjected(tabId);
-    }
-  }
-
-  // ========================================================================
+    // ========================================================================
   // CONTENT SCRIPT INJECTION
-  // Inject the content script that enables element selection on web pages
+  // Inject the content script and stylesheet on-demand when requested
   // ========================================================================
   async injectContentScript(tabId) {
     try {
+      await chrome.scripting.insertCSS({
+        target: { tabId: tabId },
+        files: ['content.css']
+      });
       await chrome.scripting.executeScript({
         target: { tabId: tabId },
-        files: ['content.js']                   // The file that handles element selection
+        files: ['content.js']
       });
     } catch (error) {
       console.error('Failed to inject content script:', error);
       throw error;
-    }
-  }
-
-  // ========================================================================
-  // ENSURE CONTENT SCRIPT IS ACTIVE
-  // Check if content script is running, inject if not
-  // ========================================================================
-  async ensureContentScriptInjected(tabId) {
-    try {
-      // Test if content script is already present by sending a ping
-      const response = await chrome.tabs.sendMessage(tabId, { action: 'ping' });
-    } catch (error) {
-      // Content script not present, inject it
-      await this.injectContentScript(tabId);
     }
   }
 }
