@@ -8,6 +8,8 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
 
+from factory.model_resolver import get_model_chain
+
 try:
     from factory.schemas import CodeOutput, FeatureSpec, ReviewResult
 except ImportError:
@@ -15,13 +17,7 @@ except ImportError:
 
 load_dotenv(override=True)
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-MODELS = [
-    "gemini-3.8-flash",
-    "gemini-3.7-flash",
-    "gemini-3.5-flash",
-    "gemini-2.5-pro",
-    "gemini-2.5-flash",
-]
+MODELS = get_model_chain()  # Auto-discovers & orders healthy Free-Tier models + 503 tail fallbacks
 
 
 def extract_tokens(resp) -> tuple[int, int, int]:
