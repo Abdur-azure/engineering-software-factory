@@ -2,7 +2,7 @@
 
 > **Net Output:** `1 (one) poteto` 🥔 | **Rigor Score:** `99.4%` | **Telemetry:** Real-time Gemini API Token & Execution Timing Metrics
 
-A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes two local Manifest V3 Chrome extensions: **QuickBrief v0.1.1** (an on-device AI page summarizer with a Token Usage & Savings Tracker) and **TableSnap v1.0.0** (a point-and-click web table and structured data scraper)!
+A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes two local Manifest V3 Chrome extensions: **QuickBrief v0.1.2** (an on-device AI page summarizer with AI boilerplate authenticity scoring and Token Usage & Savings tracking) and **TableSnap v1.0.0** (a point-and-click web table and structured data scraper)!
 
 ---
 
@@ -99,11 +99,24 @@ The software factory operates via an autonomous 5-stage agent loop powered by Go
 
 ## 🧩 QuickBrief: Instant AI Page Summarizer (`extensions/quickbrief`)
 
-QuickBrief is a Manifest V3 Chrome Extension located under `extensions/quickbrief/` that leverages Chrome's built-in on-device Summarizer API to generate concise summaries of web pages in the side panel.
+QuickBrief is a Manifest V3 Chrome Extension located under `extensions/quickbrief/` that leverages Chrome's built-in on-device Summarizer API to generate concise summaries of web pages directly in the browser side panel.
 
-### What's New in v0.1.1: Token Usage & Savings Tracker
+### What's New in v0.1.2: AI Boilerplate Detection & Authenticity Scoring
 
-QuickBrief **v0.1.1** introduces a real-time **Token Usage & Savings Tracker** directly in the extension sidepanel:
+QuickBrief **v0.1.2** introduces client-side heuristic pattern scoring to evaluate summary naturalness and identify generic synthetic phrases:
+
+* **Heuristic Pattern Scoring & Boilerplate Analyzer (`analyzeAuthenticity`, `AI_BOILERPLATE_MARKERS`)**:
+  * Evaluates summary text against a collection of common synthetic filler markers (e.g., *"in conclusion"*, *"delve into"*, *"rich tapestry"*, *"testament to"*, *"game-changer"*, *"holistic approach"*).
+  * Computes token density and match frequency to assign a 0–100 authenticity score along with categorical classifications: **High Authenticity**, **Mixed Patterns**, or **AI-Heavy Patterns**.
+* **Ambient Authenticity Badge (`#authenticity-badge`)**:
+  * Displayed directly beside the compression savings badge in the metrics header cluster.
+  * Dynamically changes color accents (`authenticity-high`, `authenticity-mixed`, `authenticity-low`) with detailed tooltip metadata (score and marker count).
+* **Configurable Pattern Check Option (`#ai-pattern-toggle`)**:
+  * Added an **AI Text Sentiment & Pattern Check** toggle switch under sidepanel settings.
+  * Styled with Open Props design tokens (`--surface-4`, `--size-3`, `--blue-7`) matching the existing UI aesthetic.
+  * Persists toggle preference across sessions via `chrome.storage.local`.
+
+### Core Features (v0.1.1)
 
 * **Estimated Token Counter Utility (`estimateTokens`)**: Uses an industry-standard heuristic (~4 characters per token, rounded up) to calculate token counts for both page source text and generated summaries.
 * **Savings & Compression Calculator (`calculateSavings`)**: Computes absolute tokens saved (`max(0, sourceTokens - summaryTokens)`) and compression percentage (`(tokensSaved / sourceTokens) * 100`) as well as the summary compression ratio (e.g. `4.2x`).
@@ -112,7 +125,7 @@ QuickBrief **v0.1.1** introduces a real-time **Token Usage & Savings Tracker** d
   * Preserves historical stats across browser restarts with backward-compatible schema migration.
   * Integrated **Reset** button (`#reset-stats-btn`) allowing users to clear cumulative stats at any time.
 * **Real-Time Metrics UI Card (`sidepanel/index.html` & `sidepanel/index.css`)**:
-  * **Current Summary**: Live badges and counters displaying source tokens, summary tokens, tokens saved, and compression ratio.
+  * **Current Summary**: Live badges and counters displaying source tokens, summary tokens, tokens saved, compression ratio, and authenticity rating.
   * **Cumulative Savings**: Aggregated counters displaying total summarized sessions, cumulative source tokens, summary tokens, and net saved tokens.
   * Dynamically resets counters when text changes or summarization fails.
 
@@ -133,7 +146,7 @@ TableSnap is a Manifest V3 Chrome Extension located under `extensions/tablesnap/
 ## 📁 Repository Structure
 
 * `.github/workflows/` — CI/CD automation pipelines
-* `extensions/quickbrief/` — QuickBrief Chrome Extension v0.1.1
+* `extensions/quickbrief/` — QuickBrief Chrome Extension v0.1.2
 * `extensions/tablesnap/` — TableSnap Chrome Extension v1.0.0
 * `factory/` — Multi-agent orchestrator (`orchestrator.py`) and Pydantic schemas (`schemas.py`)
 * `tests/` — Automated unit test suite
@@ -179,14 +192,14 @@ Contains multi-agent automation routines:
    ```bash
    pytest -v
    ```
-   *Note: Test suite covers factory orchestration, schema validation, and QuickBrief token calculations.*
+   *Note: Test suite covers factory orchestration, schema validation, QuickBrief token calculations, and authenticity heuristics.*
 
 6. **Run the Factory Orchestrator Pipeline**
    ```bash
    python factory/orchestrator.py
    ```
 
-7. **Load QuickBrief in Chrome**
+7. **Load Extensions in Chrome**
    * Navigate to `chrome://extensions/`
    * Enable **Developer mode**
    * Click **Load unpacked** and select either `extensions/quickbrief` or `extensions/tablesnap`

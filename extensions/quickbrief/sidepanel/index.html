@@ -31,6 +31,10 @@
             <option value="plain-text">Plain text</option>
           </select>
         </div>
+        <div class="option-container">
+          <label for="ai-pattern-toggle">AI Text Sentiment &amp; Pattern Check</label>
+          <input type="checkbox" id="ai-pattern-toggle" checked />
+        </div>
       </fieldset>
     </div>
     <div class="warning card" hidden id="warning"></div>
@@ -39,7 +43,10 @@
     <div class="card metrics-card" id="metrics-card">
       <div class="metrics-header">
         <h5>Token Usage &amp; Savings</h5>
-        <span class="badge neutral" id="compression-badge">0% Saved</span>
+        <div class="badge-cluster">
+          <span class="badge neutral" id="authenticity-badge" title="Content authenticity rating">Authenticity: -</span>
+          <span class="badge neutral" id="compression-badge">0% Saved</span>
+        </div>
       </div>
 
       <div class="metrics-section">
