@@ -10,7 +10,9 @@ const warningElement = document.body.querySelector('#warning');
 const summaryTypeSelect = document.querySelector('#type');
 const summaryFormatSelect = document.querySelector('#format');
 const summaryLengthSelect = document.querySelector('#length');
+const aiPatternToggle = document.querySelector('#ai-pattern-toggle');
 
+const authenticityBadge = document.querySelector('#authenticity-badge');
 const compressionBadge = document.querySelector('#compression-badge');
 const currentSourceTokensEl = document.querySelector('#current-source-tokens');
 const currentSummaryTokensEl = document.querySelector('#current-summary-tokens');
@@ -22,6 +24,27 @@ const totalSourceTokensEl = document.querySelector('#total-source-tokens');
 const totalSummaryTokensEl = document.querySelector('#total-summary-tokens');
 const totalSavedTokensEl = document.querySelector('#total-saved-tokens');
 const resetStatsBtn = document.querySelector('#reset-stats-btn');
+
+export const AI_BOILERPLATE_MARKERS = [
+  'in conclusion',
+  'delve into',
+  'it is important to note',
+  'it is worth noting',
+  "in today's digital age",
+  "in today's fast-paced",
+  'rich tapestry',
+  'testament to',
+  'beacon of',
+  'game-changer',
+  'ever-evolving',
+  'holistic approach',
+  'furthermore',
+  'moreover',
+  'seamlessly',
+  'pivotal role',
+  'underscores the importance',
+  'by and large'
+];
 
 export function estimateTokens(text) {
   if (!text) return 0;
@@ -37,6 +60,68 @@ export function calculateSavings(sourceTokens, summaryTokens) {
   const tokensSaved = Math.max(0, sourceTokens - summaryTokens);
   const percentage = Math.round((tokensSaved / sourceTokens) * 100);
   return { tokensSaved, percentage };
+}
+
+export function analyzeAuthenticity(text) {
+  if (!text || typeof text !== 'string') {
+    return {
+      score: 100,
+      label: 'High Authenticity',
+      badgeClass: 'authenticity-high',
+      totalMatches: 0,
+      density: 0
+    };
+  }
+
+  const normalized = text.toLowerCase();
+  let totalMatches = 0;
+  for (const phrase of AI_BOILERPLATE_MARKERS) {
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`\\b${escaped}\\b`, 'gi');
+    const matched = normalized.match(regex);
+    if (matched) {
+      totalMatches += matched.length;
+    }
+  }
+
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const wordCount = words.length;
+  const density = wordCount > 0 ? (totalMatches / wordCount) * 100 : 0;
+
+  let label = 'High Authenticity';
+  let badgeClass = 'authenticity-high';
+  let score = 98;
+
+  if (density >= 2.5 || totalMatches >= 3) {
+    score = Math.max(15, Math.round(100 - (density * 18 + totalMatches * 8)));
+    label = 'AI-Heavy Patterns';
+    badgeClass = 'authenticity-low';
+  } else if (density >= 0.8 || totalMatches >= 1) {
+    score = Math.max(45, Math.round(100 - (density * 12 + totalMatches * 6)));
+    label = 'Mixed Patterns';
+    badgeClass = 'authenticity-mixed';
+  }
+
+  return { score, label, badgeClass, totalMatches, density };
+}
+
+export function updateAuthenticityBadge(analysis, enabled = true) {
+  if (!authenticityBadge) return;
+  if (!enabled) {
+    authenticityBadge.textContent = 'Check Disabled';
+    authenticityBadge.className = 'badge neutral';
+    authenticityBadge.title = 'AI Pattern Check is currently disabled';
+    return;
+  }
+  if (!analysis) {
+    authenticityBadge.textContent = 'Authenticity: -';
+    authenticityBadge.className = 'badge neutral';
+    authenticityBadge.title = 'Awaiting summary...';
+    return;
+  }
+  authenticityBadge.textContent = analysis.label;
+  authenticityBadge.className = `badge ${analysis.badgeClass}`;
+  authenticityBadge.title = `Authenticity Score: ${analysis.score}% (Markers detected: ${analysis.totalMatches})`;
 }
 
 function updateCurrentMetricsUI({ sourceTokens, summaryTokens, savedTokens, pct, ratio }) {
@@ -63,6 +148,8 @@ function resetCurrentMetricsUI() {
     compressionBadge.textContent = '0% Saved';
     compressionBadge.classList.add('neutral');
   }
+  const isEnabled = aiPatternToggle ? aiPatternToggle.checked : true;
+  updateAuthenticityBadge(null, isEnabled);
 }
 
 function updateCumulativeMetricsUI(stats) {
@@ -161,6 +248,33 @@ if (resetStatsBtn) {
   });
 }
 
+if (aiPatternToggle) {
+  aiPatternToggle.addEventListener('change', () => {
+    const enabled = aiPatternToggle.checked;
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set({ aiPatternCheckEnabled: enabled });
+    }
+    const currentSummaryText = summaryElement ? summaryElement.innerText || summaryElement.textContent : '';
+    if (enabled && currentSummaryText && currentSummaryText !== 'Nothing to show...' && currentSummaryText !== 'Loading...') {
+      const analysis = analyzeAuthenticity(currentSummaryText);
+      updateAuthenticityBadge(analysis, true);
+    } else {
+      updateAuthenticityBadge(null, enabled);
+    }
+  });
+
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+    chrome.storage.local.get(['aiPatternCheckEnabled'], (res) => {
+      if (res && res.aiPatternCheckEnabled !== undefined) {
+        aiPatternToggle.checked = Boolean(res.aiPatternCheckEnabled);
+        if (!aiPatternToggle.checked) {
+          updateAuthenticityBadge(null, false);
+        }
+      }
+    });
+  }
+}
+
 getCumulativeStats().then((stats) => {
   updateCumulativeMetricsUI(stats);
 });
@@ -226,6 +340,14 @@ async function onContentChange(newContent) {
 
     updateCurrentMetricsUI({ sourceTokens, summaryTokens, savedTokens, pct, ratio });
     await recordSummaryStats(sourceTokens, summaryTokens, savedTokens);
+
+    const isCheckEnabled = aiPatternToggle ? aiPatternToggle.checked : true;
+    if (isCheckEnabled) {
+      const authenticityResult = analyzeAuthenticity(summary);
+      updateAuthenticityBadge(authenticityResult, true);
+    } else {
+      updateAuthenticityBadge(null, false);
+    }
   } else {
     resetCurrentMetricsUI();
   }
