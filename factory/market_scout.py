@@ -7,15 +7,11 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, Field
 
+from factory.model_resolver import get_model_chain
+
 load_dotenv(override=True)
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
-MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite",
-    "gemini-2.5-flash-lite",
-    "gemini-3.6-flash",
-    "gemini-2.5-flash",
-]
+MODELS = get_model_chain()  # Auto-discovers & orders healthy Free-Tier models + 503 tail fallbacks
 
 
 class MarketOpportunity(BaseModel):
