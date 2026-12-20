@@ -2,7 +2,7 @@
 
 > **Net Output:** `1 (one) poteto` 🥔 | **Rigor Score:** `99.4%` | **Telemetry:** Real-time Gemini API Token & Execution Timing Metrics
 
-A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes two local Manifest V3 Chrome extensions: **QuickBrief v0.1.2** (an on-device AI page summarizer with AI boilerplate authenticity scoring and Token Usage & Savings tracking) and **TableSnap v1.0.0** (a point-and-click web table and structured data scraper)!
+A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes two local Manifest V3 Chrome extensions: **QuickBrief v0.1.2** (an on-device AI page summarizer with AI boilerplate authenticity scoring and Token Usage & Savings tracking) and **TableSnap v1.0.2** (a point-and-click web table and structured data scraper with Export History persistence)!
 
 ---
 
@@ -135,7 +135,19 @@ QuickBrief **v0.1.2** introduces client-side heuristic pattern scoring to evalua
 
 TableSnap is a Manifest V3 Chrome Extension located under `extensions/tablesnap/` that lets users visually select any HTML table or structured web data on a page and export it 100% locally.
 
-### Key Features (v1.0.0)
+### What's New in v1.0.2: Export History & Storage Persistence
+
+TableSnap **v1.0.2** introduces robust export tracking and state persistence directly in the extension popup:
+
+* **Persistent Export History (`chrome.storage.local`)**:
+  * Automatically records recent export events (`format`, `timestamp`) into local storage via `saveHistory()`.
+  * Retains up to the last 10 export events with automatic pruning.
+* **Interactive History UI & Format Filters (`popup.html` & `popup.js`)**:
+  * Dedicated **Export History** section displaying recent exports with localized timestamps.
+  * Built-in filter buttons (**All**, **JSON**, **CSV**) to instantly narrow down export logs.
+  * Quick re-download action triggers per history item.
+
+### Core Features (v1.0.0)
 
 * **Point-and-Click Table Selection (`content.js` & `content.css`)**: Highlights HTML tables and repeating data structures directly on any webpage for effortless one-click extraction.
 * **Multi-Format Local Export (`chrome.downloads`)**: Converts extracted data cleanly into **CSV**, **JSON**, or **Excel** files saved straight to your device.
@@ -147,7 +159,7 @@ TableSnap is a Manifest V3 Chrome Extension located under `extensions/tablesnap/
 
 * `.github/workflows/` — CI/CD automation pipelines
 * `extensions/quickbrief/` — QuickBrief Chrome Extension v0.1.2
-* `extensions/tablesnap/` — TableSnap Chrome Extension v1.0.0
+* `extensions/tablesnap/` — TableSnap Chrome Extension v1.0.2
 * `factory/` — Multi-agent orchestrator (`orchestrator.py`) and Pydantic schemas (`schemas.py`)
 * `tests/` — Automated unit test suite
 * `PRIVACY.md` — Chrome Web Store privacy policy
