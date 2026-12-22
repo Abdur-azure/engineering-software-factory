@@ -16,87 +16,32 @@
             <option value="headline">Headline</option>
           </select>
         </div>
-        <div>
-          <label for="length">Length:</label>
-          <select id="length">
-            <option value="short" selected>Short</option>
-            <option value="medium">Medium</option>
-            <option value="long">Long</option>
-          </select>
-        </div>
-        <div>
-          <label for="format">Format:</label>
-          <select id="format">
-            <option value="markdown" selected>Markdown</option>
-            <option value="plain-text">Plain text</option>
-          </select>
-        </div>
         <div class="option-container">
           <label for="ai-pattern-toggle">AI Text Sentiment &amp; Pattern Check</label>
           <input type="checkbox" id="ai-pattern-toggle" checked />
         </div>
       </fieldset>
     </div>
-    <div class="warning card" hidden id="warning"></div>
     <div class="card" id="summary">Nothing to show...</div>
-
     <div class="card metrics-card" id="metrics-card">
       <div class="metrics-header">
         <h5>Token Usage &amp; Savings</h5>
         <div class="badge-cluster">
-          <span class="badge neutral" id="authenticity-badge" title="Content authenticity rating">Authenticity: -</span>
+          <span class="badge neutral" id="authenticity-badge">Authenticity: -</span>
           <span class="badge neutral" id="compression-badge">0% Saved</span>
         </div>
       </div>
-
-      <div class="metrics-section">
-        <h6>Current Summary</h6>
-        <div class="stats-grid">
-          <div class="stat-item">
-            <span class="stat-label">Source Tokens</span>
-            <span class="stat-value" id="current-source-tokens">-</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">Summary Tokens</span>
-            <span class="stat-value" id="current-summary-tokens">-</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">Tokens Saved</span>
-            <span class="stat-value highlight" id="current-saved-tokens">-</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">Compression</span>
-            <span class="stat-value" id="current-ratio">-</span>
-          </div>
-        </div>
+      <div class="stats-grid">
+        <div class="stat-item"><span class="stat-label">Source Tokens</span><span id="current-source-tokens">-</span></div>
+        <div class="stat-item"><span class="stat-label">Summary Tokens</span><span id="current-summary-tokens">-</span></div>
+        <div class="stat-item"><span class="stat-label">Saved</span><span id="current-saved-tokens">-</span></div>
+        <div class="stat-item"><span class="stat-label">Ratio</span><span id="current-ratio">-</span></div>
       </div>
-
-      <div class="metrics-section cumulative-section">
-        <div class="section-title-row">
-          <h6>Cumulative Savings</h6>
-          <button type="button" id="reset-stats-btn" class="btn-reset" title="Reset cumulative statistics">Reset</button>
-        </div>
-        <div class="stats-grid">
-          <div class="stat-item">
-            <span class="stat-label">Total Sessions</span>
-            <span class="stat-value" id="total-sessions">0</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">Total Source</span>
-            <span class="stat-value" id="total-source-tokens">0</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">Total Summary</span>
-            <span class="stat-value" id="total-summary-tokens">0</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">Net Saved</span>
-            <span class="stat-value highlight" id="total-saved-tokens">0</span>
-          </div>
-        </div>
+      <div class="cumulative-section">
+        <button id="reset-stats-btn" class="btn-reset">Reset Stats</button>
+        <span id="total-sessions">0</span> sessions | Total Saved: <span id="total-saved-tokens">0</span>
       </div>
     </div>
-
     <script src="index.js" type="module"></script>
   </body>
 </html>

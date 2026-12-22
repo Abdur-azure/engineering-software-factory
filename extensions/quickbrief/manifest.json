@@ -1,8 +1,8 @@
 {
   "name": "QuickBrief: Instant AI Page Summarizer",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "manifest_version": 3,
-  "description": "Summarizes the article on the current page in the side panel with Chrome's built-in Summarizer API, with type and format options.",
+  "description": "Summarizes the article on the current page in the side panel with Chrome's built-in Summarizer API, with authenticity pattern detection.",
   "trial_tokens": [
     "AkGcfoMTs5K71isPlCiY033XA9HKSjUJvPCF6K56eqY7mAUAsR7NDbmIWDjomLgCREuOS38XAuafVTz209utDwQAAABzeyJvcmlnaW4iOiJjaHJvbWUtZXh0ZW5zaW9uOi8vamdrYm1sZmZlYWRtZWZqZmdrY2tmYnBja3Bvb2loY2UiLCJmZWF0dXJlIjoiQUlTdW1tYXJpemF0aW9uQVBJIiwiZXhwaXJ5IjoxNzUzMTQyNDAwfQ=="
   ],
