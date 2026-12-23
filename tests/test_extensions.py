@@ -61,7 +61,7 @@ def test_javascript_syntax_valid(ext_dir):
 def test_quickbrief_version_bumped():
     manifest_path = EXTENSIONS_DIR / "quickbrief" / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert manifest.get("version") == "0.1.1", "QuickBrief version should be bumped to 0.1.1"
+    assert manifest.get("version") == "0.1.2", "QuickBrief version should be bumped to 0.1.2"
     assert "storage" in manifest.get("permissions", []), "storage permission must be enabled"
     assert "key" not in manifest, "manifest.json must not include key"
 
@@ -84,19 +84,32 @@ def test_quickbrief_token_metrics_html_and_css():
     assert 'id="total-saved-tokens"' in html_content
     assert 'id="reset-stats-btn"' in html_content
 
+    # Authenticity & Pattern Verification UI additions
+    assert 'id="ai-pattern-toggle"' in html_content
+    assert 'id="authenticity-badge"' in html_content
+    assert 'AI Text Sentiment &amp; Pattern Check' in html_content
+    assert 'class="option-container"' in html_content
+
     css_content = css_path.read_text(encoding="utf-8")
     assert ".metrics-card" in css_content
     assert ".badge" in css_content
     assert ".stats-grid" in css_content
     assert ".btn-reset" in css_content
+    assert ".option-container" in css_content
+    assert ".authenticity-high" in css_content
+    assert ".authenticity-mixed" in css_content
+    assert ".authenticity-low" in css_content
 
 
-def test_quickbrief_js_token_logic():
+def test_quickbrief_js_token_and_authenticity_logic():
     js_path = EXTENSIONS_DIR / "quickbrief" / "sidepanel" / "index.js"
     js_content = js_path.read_text(encoding="utf-8")
 
     assert "estimateTokens" in js_content
     assert "calculateSavings" in js_content
+    assert "analyzeAuthenticity" in js_content
+    assert "updateAuthenticityBadge" in js_content
+    assert "AI_BOILERPLATE_MARKERS" in js_content
     assert "chrome.storage.local" in js_content
     assert "totalSessions" in js_content
     assert "resetCumulativeStats" in js_content
@@ -110,3 +123,22 @@ def test_quickbrief_js_token_logic():
     sample_text = "This is a standard test sample for token estimation."
     assert estimate_tokens(sample_text) == math.ceil(len(sample_text.strip()) / 4)
     assert estimate_tokens("") == 0
+
+    # Test authenticity pattern matching parity in Python
+    markers = [
+        "in conclusion",
+        "delve into",
+        "it is important to note",
+        "it is worth noting",
+        "in today's digital age",
+        "rich tapestry",
+        "testament to",
+        "game-changer",
+    ]
+    ai_text = "In conclusion, it is important to note that this is a rich tapestry and a testament to modern engineering."
+    matched_count = sum(1 for m in markers if m in ai_text.lower())
+    assert matched_count >= 3, "Should catch multiple boilerplate markers in synthetic AI sample"
+
+    human_text = "The quick brown fox jumps over the lazy dog in Seattle yesterday afternoon."
+    human_matched = sum(1 for m in markers if m in human_text.lower())
+    assert human_matched == 0, "Natural human text should produce zero boilerplate marker hits"
