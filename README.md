@@ -2,7 +2,7 @@
 
 > **Net Output:** `1 (one) poteto` 🥔 | **Rigor Score:** `99.4%` | **Telemetry:** Real-time Gemini API Token & Execution Timing Metrics
 
-A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes two local Manifest V3 Chrome extensions: **QuickBrief v0.1.2** (an on-device AI page summarizer with AI boilerplate authenticity scoring and Token Usage & Savings tracking) and **TableSnap v1.0.0** (a point-and-click web table and structured data scraper)!
+A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes two local Manifest V3 Chrome extensions: **QuickBrief v0.1.2** (an on-device AI page summarizer with AI boilerplate authenticity scoring and Token Usage & Savings tracking) and **TableSnap v1.0.2** (a point-and-click web table scraper with an integrated Visual Table-to-Chart Generator)!
 
 ---
 
@@ -135,11 +135,21 @@ QuickBrief **v0.1.2** introduces client-side heuristic pattern scoring to evalua
 
 TableSnap is a Manifest V3 Chrome Extension located under `extensions/tablesnap/` that lets users visually select any HTML table or structured web data on a page and export it 100% locally.
 
-### Key Features (v1.0.0)
+### What's New in v1.0.2: Visual Table-to-Chart Generator
+
+TableSnap **v1.0.2** introduces a dedicated **Visualize Chart** tab powered by Chart.js for instant data visualization right inside the popup:
+
+* **Interactive Tab Navigation (`popup.html` & `popup.js`)**: Seamless toggle between **Scrape & Export** and **Visualize Chart** views.
+* **Chart.js Integration (`vendor/chart.umd.js`)**: Embedded fully offline charting library supporting Bar, Line, and Pie chart formats.
+* **Smart Column Type Auto-Detection (`autoDetectColumnTypes`)**: Automatically distinguishes between numerical and categorical columns by analyzing scraped row content and data densities.
+* **One-Click PNG Chart Export (`exportChartAsPNG`)**: Instantly render charts on an HTML5 `<canvas>` and download high-resolution image snapshots directly to disk.
+* **Comprehensive Pytest Unit Tests**: Fully validated with automated test routines verifying column type detection, charting options, and canvas export flows.
+
+### Core Features (v1.0.0 - v1.0.1)
 
 * **Point-and-Click Table Selection (`content.js` & `content.css`)**: Highlights HTML tables and repeating data structures directly on any webpage for effortless one-click extraction.
 * **Multi-Format Local Export (`chrome.downloads`)**: Converts extracted data cleanly into **CSV**, **JSON**, or **Excel** files saved straight to your device.
-* **100% On-Device Privacy**: All DOM parsing and file generation run locally in the browser with zero external server uploads.
+* **100% On-Device Privacy**: All DOM parsing, charting, and file generation run locally in the browser with zero external server uploads.
 
 ---
 
@@ -147,7 +157,7 @@ TableSnap is a Manifest V3 Chrome Extension located under `extensions/tablesnap/
 
 * `.github/workflows/` — CI/CD automation pipelines
 * `extensions/quickbrief/` — QuickBrief Chrome Extension v0.1.2
-* `extensions/tablesnap/` — TableSnap Chrome Extension v1.0.0
+* `extensions/tablesnap/` — TableSnap Chrome Extension v1.0.2
 * `factory/` — Multi-agent orchestrator (`orchestrator.py`) and Pydantic schemas (`schemas.py`)
 * `tests/` — Automated unit test suite
 * `PRIVACY.md` — Chrome Web Store privacy policy
@@ -192,7 +202,7 @@ Contains multi-agent automation routines:
    ```bash
    pytest -v
    ```
-   *Note: Test suite covers factory orchestration, schema validation, QuickBrief token calculations, and authenticity heuristics.*
+   *Note: Test suite covers factory orchestration, schema validation, QuickBrief token calculations, authenticity heuristics, and TableSnap chart data generation.*
 
 6. **Run the Factory Orchestrator Pipeline**
    ```bash
