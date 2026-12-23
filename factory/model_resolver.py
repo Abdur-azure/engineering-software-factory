@@ -24,7 +24,6 @@ STATIC_FALLBACK_MODELS = [
     "gemini-4-hydrogen",
 ]
 
-
 def _version_sort_key(model_name: str) -> tuple:
     """Sort ascending: older -> newer (2.5 -> 3.1 -> 3.5 -> 3.6 -> 3.8 -> 4.0)."""
     match = re.search(r"gemini-(\d+)(?:\.(\d+))?", model_name)
@@ -34,24 +33,26 @@ def _version_sort_key(model_name: str) -> tuple:
     is_lite = 1 if "lite" in model_name else 0
     return (major, minor, is_preview, is_lite, model_name)
 
-
 def _probe_single_model(client: genai.Client, model_name: str) -> tuple[str, str]:
     """Probes one model and returns (model_name, 'ok' | '503' | 'drop')."""
     try:
         resp = client.models.generate_content(
             model=model_name,
             contents="Reply with OK",
-            config={"max_output_tokens": 5, "http_options": {"timeout": 6000}},
+            config={"max_output_tokens": 128},
         )
         if resp and resp.text and "ok" in resp.text.lower():
+            print(f"   ✅ [OK]   {model_name}")
             return model_name, "ok"
+        print(f"   ⚠️ [EMPTY] {model_name} -> {resp.text!r}")
         return model_name, "drop"
     except Exception as e:
-        err_str = str(e)
-        if "503" in err_str or "UNAVAILABLE" in err_str:
+        err_first_line = str(e).splitlines()[0]
+        if "503" in err_first_line or "UNAVAILABLE" in err_first_line:
+            print(f"   ⏳ [503]  {model_name} -> {err_first_line}")
             return model_name, "503"
+        print(f"   ❌ [DROP] {model_name} -> {err_first_line}")
         return model_name, "drop"
-
 
 def get_model_chain() -> list[str]:
     """
@@ -78,8 +79,10 @@ def get_model_chain() -> list[str]:
             if actions and "generateContent" not in actions:
                 continue
             candidates.append(name)
-    except Exception:
+    except Exception as e:
+        print(f"   ⚠️ Model listing failed ({e}); using STATIC_FALLBACK_MODELS")
         return STATIC_FALLBACK_MODELS
+
 
     healthy_models = []
     transient_503_models = []

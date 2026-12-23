@@ -28,7 +28,7 @@ jobs:
       - name: Run Market Demand Scout
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python factory/market_scout.py
+        run: python -m factory.market_scout
 
       - name: Create GitHub Issue for Validated Demand
         if: hashFiles('.demand_issue.json') != ''
