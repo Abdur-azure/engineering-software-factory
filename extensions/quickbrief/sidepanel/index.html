@@ -29,6 +29,7 @@
           <select id="format">
             <option value="markdown" selected>Markdown</option>
             <option value="plain-text">Plain text</option>
+            <option value="slideshow">Slideshow / Carousel</option>
           </select>
         </div>
         <div class="option-container">
@@ -38,7 +39,23 @@
       </fieldset>
     </div>
     <div class="warning card" hidden id="warning"></div>
+    
+    <!-- Standard Summary View -->
     <div class="card" id="summary">Nothing to show...</div>
+
+    <!-- Slideshow / Carousel View -->
+    <div class="card slideshow-card hidden" id="slideshow-container">
+      <div class="slideshow-header">
+        <h5 id="slideshow-counter">Slide 1 of 1</h5>
+      </div>
+      <div class="slideshow-slide-content" id="slideshow-content">
+        No slides available.
+      </div>
+      <div class="slideshow-controls">
+        <button type="button" id="slideshow-prev-btn" class="btn-slide">Previous</button>
+        <button type="button" id="slideshow-next-btn" class="btn-slide">Next</button>
+      </div>
+    </div>
 
     <div class="card metrics-card" id="metrics-card">
       <div class="metrics-header">

@@ -4,8 +4,16 @@ import { marked } from '../vendor/marked.js';
 const MAX_MODEL_CHARS = 4000;
 
 let pageContent = '';
+let currentSlides = [];
+let currentSlideIndex = 0;
 
 const summaryElement = document.body.querySelector('#summary');
+const slideshowContainer = document.body.querySelector('#slideshow-container');
+const slideshowContentEl = document.body.querySelector('#slideshow-content');
+const slideshowCounterEl = document.body.querySelector('#slideshow-counter');
+const slideshowPrevBtn = document.body.querySelector('#slideshow-prev-btn');
+const slideshowNextBtn = document.body.querySelector('#slideshow-next-btn');
+
 const warningElement = document.body.querySelector('#warning');
 const summaryTypeSelect = document.querySelector('#type');
 const summaryFormatSelect = document.querySelector('#format');
@@ -60,6 +68,47 @@ export function calculateSavings(sourceTokens, summaryTokens) {
   const tokensSaved = Math.max(0, sourceTokens - summaryTokens);
   const percentage = Math.round((tokensSaved / sourceTokens) * 100);
   return { tokensSaved, percentage };
+}
+
+export function chunkTextIntoSlides(text, maxCharsPerSlide = 350) {
+  if (!text || typeof text !== 'string') return ['No content available.'];
+  const cleaned = text.trim();
+  if (!cleaned) return ['No content available.'];
+
+  // Split by semantic paragraph boundaries or sentence breaks
+  const rawParagraphs = cleaned.split(/\n+|(?<=[.!?])\s+/);
+  const slides = [];
+  let currentSlide = '';
+
+  for (const p of rawParagraphs) {
+    const trimmedP = p.trim();
+    if (!trimmedP) continue;
+
+    if ((currentSlide + ' ' + trimmedP).trim().length <= maxCharsPerSlide) {
+      currentSlide = (currentSlide + ' ' + trimmedP).trim();
+    } else {
+      if (currentSlide) {
+        slides.push(currentSlide);
+      }
+      if (trimmedP.length > maxCharsPerSlide) {
+        // Chunk long paragraphs further
+        let remaining = trimmedP;
+        while (remaining.length > 0) {
+          slides.push(remaining.slice(0, maxCharsPerSlide).trim());
+          remaining = remaining.slice(maxCharsPerSlide).trim();
+        }
+        currentSlide = '';
+      } else {
+        currentSlide = trimmedP;
+      }
+    }
+  }
+
+  if (currentSlide) {
+    slides.push(currentSlide);
+  }
+
+  return slides.length > 0 ? slides : [cleaned];
 }
 
 export function analyzeAuthenticity(text) {
@@ -248,13 +297,48 @@ if (resetStatsBtn) {
   });
 }
 
+if (slideshowPrevBtn) {
+  slideshowPrevBtn.addEventListener('click', () => {
+    if (currentSlideIndex > 0) {
+      currentSlideIndex--;
+      renderCurrentSlide();
+    }
+  });
+}
+
+if (slideshowNextBtn) {
+  slideshowNextBtn.addEventListener('click', () => {
+    if (currentSlideIndex < currentSlides.length - 1) {
+      currentSlideIndex++;
+      renderCurrentSlide();
+    }
+  });
+}
+
+function renderCurrentSlide() {
+  if (!slideshowContentEl || !slideshowCounterEl) return;
+  if (currentSlides.length === 0) {
+    slideshowContentEl.innerHTML = 'No slides to display.';
+    slideshowCounterEl.textContent = 'Slide 0 of 0';
+    return;
+  }
+  const slideText = currentSlides[currentSlideIndex];
+  slideshowContentEl.innerHTML = DOMPurify.sanitize(marked.parse(slideText));
+  slideshowCounterEl.textContent = `Slide ${currentSlideIndex + 1} of ${currentSlides.length}`;
+
+  if (slideshowPrevBtn) slideshowPrevBtn.disabled = currentSlideIndex === 0;
+  if (slideshowNextBtn) slideshowNextBtn.disabled = currentSlideIndex === currentSlides.length - 1;
+}
+
 if (aiPatternToggle) {
   aiPatternToggle.addEventListener('change', () => {
     const enabled = aiPatternToggle.checked;
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
       chrome.storage.local.set({ aiPatternCheckEnabled: enabled });
     }
-    const currentSummaryText = summaryElement ? summaryElement.innerText || summaryElement.textContent : '';
+    const currentSummaryText = summaryFormatSelect.value === 'slideshow'
+      ? currentSlides.join(' ')
+      : (summaryElement ? summaryElement.innerText || summaryElement.textContent : '');
     if (enabled && currentSummaryText && currentSummaryText !== 'Nothing to show...' && currentSummaryText !== 'Loading...') {
       const analysis = analyzeAuthenticity(currentSummaryText);
       updateAuthenticityBadge(analysis, true);
@@ -314,12 +398,12 @@ async function onContentChange(newContent) {
     } else {
       updateWarning('');
     }
-    showSummary('Loading...');
+    showSummaryView('Loading...');
     summary = await generateSummary(newContent);
   } else {
     summary = "There's nothing to summarize";
   }
-  showSummary(summary);
+  showSummaryView(summary);
 
   const isSuccess =
     summary &&
@@ -360,10 +444,13 @@ async function generateSummary(text) {
       return 'Summarizer API is not available on this device.';
     }
 
+    const formatVal = summaryFormatSelect.value;
+    const apiFormat = formatVal === 'slideshow' ? 'markdown' : formatVal;
+
     const options = {
       sharedContext: 'this is a website',
       type: summaryTypeSelect.value,
-      format: summaryFormatSelect.value,
+      format: apiFormat,
       length: summaryLengthSelect.value,
       outputLanguage: 'en',
       monitor(m) {
@@ -384,8 +471,21 @@ async function generateSummary(text) {
   }
 }
 
-async function showSummary(text) {
-  summaryElement.innerHTML = DOMPurify.sanitize(marked.parse(text));
+async function showSummaryView(text) {
+  const formatVal = summaryFormatSelect.value;
+  if (formatVal === 'slideshow') {
+    if (summaryElement) summaryElement.classList.add('hidden');
+    if (slideshowContainer) slideshowContainer.classList.remove('hidden');
+    currentSlides = chunkTextIntoSlides(text);
+    currentSlideIndex = 0;
+    renderCurrentSlide();
+  } else {
+    if (slideshowContainer) slideshowContainer.classList.add('hidden');
+    if (summaryElement) {
+      summaryElement.classList.remove('hidden');
+      summaryElement.innerHTML = DOMPurify.sanitize(marked.parse(text));
+    }
+  }
 }
 
 async function updateWarning(warning) {
