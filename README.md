@@ -2,7 +2,7 @@
 
 > **Net Output:** `1 (one) poteto` 🥔 | **Rigor Score:** `99.4%` | **Telemetry:** Real-time Gemini API Token & Execution Timing Metrics
 
-A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes two local Manifest V3 Chrome extensions: **QuickBrief v0.1.2** (an on-device AI page summarizer with AI boilerplate authenticity scoring and Token Usage & Savings tracking) and **TableSnap v1.0.2** (a point-and-click web table scraper with an integrated Visual Table-to-Chart Generator)!
+A satirical multi-agent AI pipeline powered by Google Gemini (`gemini-3.5-flash`, fallback models) that faithfully implements modern corporate software engineering: auto-triaging critical customer bugs into the Q4 2029 Backlog Icebox, merging 10,000 whitespace PRs, spawning meta-factories to generate better prompts, and migrating `factory.yaml` into a QR code. Now includes two local Manifest V3 Chrome extensions: **QuickBrief v0.1.3** (an on-device AI page summarizer with Slide-deck Carousel format, AI boilerplate authenticity scoring and Token Usage & Savings tracking) and **TableSnap v1.0.2** (a point-and-click web table scraper with an integrated Visual Table-to-Chart Generator)!
 
 ---
 
@@ -101,6 +101,13 @@ The software factory operates via an autonomous 5-stage agent loop powered by Go
 
 QuickBrief is a Manifest V3 Chrome Extension located under `extensions/quickbrief/` that leverages Chrome's built-in on-device Summarizer API to generate concise summaries of web pages directly in the browser side panel.
 
+### What's New in v0.1.3: Slide-Deck Carousel Format Converter
+
+QuickBrief **v0.1.3** introduces an interactive slide-deck / carousel format to combat concentration fatigue when reading long articles:
+
+* **Slideshow / Carousel Format Option (`chunkTextIntoSlides`)**: Automatically chunks extracted page text into semantic paragraphs and presents them as an interactive card deck (Slide 1 of N).
+* **Step-by-Step Interactive Card Deck UI (`#slideshow-container`)**: Includes **Next** and **Previous** navigation buttons with dynamic slide counters (`Slide X of Y`), fully running locally in vanilla Manifest V3 HTML/CSS/JS.
+
 ### What's New in v0.1.2: AI Boilerplate Detection & Authenticity Scoring
 
 QuickBrief **v0.1.2** introduces client-side heuristic pattern scoring to evaluate summary naturalness and identify generic synthetic phrases:
@@ -156,7 +163,7 @@ TableSnap **v1.0.2** introduces a dedicated **Visualize Chart** tab powered by C
 ## 📁 Repository Structure
 
 * `.github/workflows/` — CI/CD automation pipelines
-* `extensions/quickbrief/` — QuickBrief Chrome Extension v0.1.2
+* `extensions/quickbrief/` — QuickBrief Chrome Extension v0.1.3
 * `extensions/tablesnap/` — TableSnap Chrome Extension v1.0.2
 * `factory/` — Multi-agent orchestrator (`orchestrator.py`) and Pydantic schemas (`schemas.py`)
 * `tests/` — Automated unit test suite
@@ -202,7 +209,7 @@ Contains multi-agent automation routines:
    ```bash
    pytest -v
    ```
-   *Note: Test suite covers factory orchestration, schema validation, QuickBrief token calculations, authenticity heuristics, and TableSnap chart data generation.*
+   *Note: Test suite covers factory orchestration, schema validation, QuickBrief slideshow parsing & token calculations, authenticity heuristics, and TableSnap chart data generation.*
 
 6. **Run the Factory Orchestrator Pipeline**
    ```bash

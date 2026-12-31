@@ -52,9 +52,37 @@ def test_javascript_syntax_valid(ext_dir):
 def test_quickbrief_version_bumped():
     manifest_path = EXTENSIONS_DIR / "quickbrief" / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert manifest.get("version") == "0.1.2", "QuickBrief version should be bumped to 0.1.2"
+    assert manifest.get("version") == "0.1.3", "QuickBrief version should be bumped to 0.1.3"
     assert "storage" in manifest.get("permissions", []), "storage permission must be enabled"
     assert "key" not in manifest, "manifest.json must not include key"
+
+
+def test_quickbrief_slideshow_carousel_ui():
+    sidepanel_dir = EXTENSIONS_DIR / "quickbrief" / "sidepanel"
+    html_path = sidepanel_dir / "index.html"
+    css_path = sidepanel_dir / "index.css"
+
+    html_content = html_path.read_text(encoding="utf-8")
+    assert 'value="slideshow"' in html_content
+    assert 'id="slideshow-container"' in html_content
+    assert 'id="slideshow-content"' in html_content
+    assert 'id="slideshow-counter"' in html_content
+    assert 'id="slideshow-prev-btn"' in html_content
+    assert 'id="slideshow-next-btn"' in html_content
+
+    css_content = css_path.read_text(encoding="utf-8")
+    assert ".slideshow-card" in css_content
+    assert ".slideshow-slide-content" in css_content
+    assert ".btn-slide" in css_content
+
+
+def test_quickbrief_slideshow_chunking_js_logic():
+    js_path = EXTENSIONS_DIR / "quickbrief" / "sidepanel" / "index.js"
+    js_content = js_path.read_text(encoding="utf-8")
+
+    assert "chunkTextIntoSlides" in js_content
+    assert "currentSlideIndex" in js_content
+    assert "slideshow-container" in js_content
 
 
 def test_tablesnap_version_bumped_and_visualize_ui():
