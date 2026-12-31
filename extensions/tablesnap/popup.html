@@ -6,84 +6,129 @@
 </head>
 <body>
   <div class="container">
-    <h1>🕷️ TableSnap Web Scraper</h1>
+    <h1>♸️ TableSnap Web Scraper</h1>
     
+    <!-- Tab Navigation -->
+    <div class="tab-bar">
+      <button id="tab-scrape" class="tab-btn active">Scrape &amp; Export</button>
+      <button id="tab-visualize" class="tab-btn">Visualize Chart</button>
+    </div>
+
     <!-- Status Display -->
     <div id="status-bar" class="status-bar">
       <span id="status-text">Ready to scrape</span>
     </div>
     
-    <!-- Mode Selection -->
-    <div class="section">
-      <h3>Scraping Mode</h3>
-      <div class="button-group">
-        <button id="select-mode" class="btn btn-primary">
-          🎯 Select Elements
-        </button>
-        <button id="css-mode" class="btn btn-secondary">
-          📝 Manual Input
-        </button>
+    <!-- Scrape View -->
+    <div id="view-scrape" class="view-content">
+      <!-- Mode Selection -->
+      <div class="section">
+        <h3>Scraping Mode</h3>
+        <div class="button-group">
+          <button id="select-mode" class="btn btn-primary">
+            🎯 Select Elements
+          </button>
+          <button id="css-mode" class="btn btn-secondary">
+            📝 Manual Input
+          </button>
+        </div>
+      </div>
+      
+      <!-- Manual Selector Input -->
+      <div id="css-input-section" class="section hidden">
+        <h3>Add Selector Manually</h3>
+        <div class="form-group">
+          <label>Column Name:</label>
+          <input type="text" id="column-name" placeholder="e.g., Product Title">
+        </div>
+        <div class="form-group">
+          <label>Selector Type:</label>
+          <select id="selector-type">
+            <option value="css">CSS Selector</option>
+            <option value="xpath">XPath</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Selector:</label>
+          <input type="text" id="css-selector" placeholder="e.g., .product-title or //div[@class='title']">
+        </div>
+        <div class="button-group">
+          <button id="test-selector" class="btn btn-sm btn-secondary">Test</button>
+          <button id="add-selector" class="btn btn-sm btn-primary">Add</button>
+        </div>
+      </div>
+      
+      <!-- Selected Elements Display -->
+      <div id="elements-section" class="section">
+        <h3>Selected Elements (<span id="element-count">0</span>)</h3>
+        <div id="elements-list" class="elements-list"></div>
+        <button id="clear-selections" class="btn btn-danger btn-sm">Clear All</button>
+      </div>
+      
+      <!-- Scraping Actions -->
+      <div id="scraping-section" class="section">
+        <h3>Scrape Data</h3>
+        <div class="button-group">
+          <button id="scrape-data" class="btn btn-success">🔍 Scrape Data</button>
+          <button id="refresh-preview" class="btn btn-secondary btn-sm">🔄 Refresh</button>
+        </div>
+      </div>
+      
+      <!-- Preview Section -->
+      <div id="preview-section" class="section">
+        <h3>Data Preview (<span id="data-count">0</span> rows)</h3>
+        <div id="preview-data" class="preview-container">
+          <p class="placeholder">Click "Scrape Data" to see preview</p>
+        </div>
+      </div>
+      
+      <!-- Export Section -->
+      <div id="export-section" class="section">
+        <h3>Export Data</h3>
+        <div class="button-group">
+          <button id="export-csv" class="btn btn-success" disabled>📊 CSV</button>
+          <button id="export-json" class="btn btn-success" disabled>📋 JSON</button>
+          <button id="export-xlsx" class="btn btn-success" disabled>📈 Excel</button>
+        </div>
+        <div class="form-group">
+          <input type="text" id="filename" placeholder="Filename (optional)" value="scraped-data">
+        </div>
       </div>
     </div>
-    
-    <!-- Manual Selector Input -->
-    <div id="css-input-section" class="section hidden">
-      <h3>Add Selector Manually</h3>
-      <div class="form-group">
-        <label>Column Name:</label>
-        <input type="text" id="column-name" placeholder="e.g., Product Title">
+
+    <!-- Visualize View -->
+    <div id="view-visualize" class="view-content hidden">
+      <div class="section">
+        <h3>Chart Configuration</h3>
+        <div class="form-group">
+          <label for="chart-type">Chart Type:</label>
+          <select id="chart-type">
+            <option value="bar">Bar Chart</option>
+            <option value="line">Line Chart</option>
+            <option value="pie">Pie Chart</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="chart-label-col">Category / Label Column (X-Axis):</label>
+          <select id="chart-label-col"></select>
+        </div>
+        <div class="form-group">
+          <label for="chart-value-col">Numerical Data Column (Y-Axis):</label>
+          <select id="chart-value-col"></select>
+        </div>
+        <div class="button-group">
+          <button id="generate-chart-btn" class="btn btn-primary">📈 Generate Chart</button>
+        </div>
       </div>
-      <div class="form-group">
-        <label>Selector Type:</label>
-        <select id="selector-type">
-          <option value="css">CSS Selector</option>
-          <option value="xpath">XPath</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Selector:</label>
-        <input type="text" id="css-selector" placeholder="e.g., .product-title or //div[@class='title']">
-      </div>
-      <div class="button-group">
-        <button id="test-selector" class="btn btn-sm btn-secondary">Test</button>
-        <button id="add-selector" class="btn btn-sm btn-primary">Add</button>
-      </div>
-    </div>
-    
-    <!-- Selected Elements Display -->
-    <div id="elements-section" class="section">
-      <h3>Selected Elements (<span id="element-count">0</span>)</h3>
-      <div id="elements-list" class="elements-list"></div>
-      <button id="clear-selections" class="btn btn-danger btn-sm">Clear All</button>
-    </div>
-    
-    <!-- Scraping Actions -->
-    <div id="scraping-section" class="section">
-      <h3>Scrape Data</h3>
-      <div class="button-group">
-        <button id="scrape-data" class="btn btn-success">🔍 Scrape Data</button>
-        <button id="refresh-preview" class="btn btn-secondary btn-sm">🔄 Refresh</button>
-      </div>
-    </div>
-    
-    <!-- Preview Section -->
-    <div id="preview-section" class="section">
-      <h3>Data Preview (<span id="data-count">0</span> rows)</h3>
-      <div id="preview-data" class="preview-container">
-        <p class="placeholder">Click "Scrape Data" to see preview</p>
-      </div>
-    </div>
-    
-    <!-- Export Section -->
-    <div id="export-section" class="section">
-      <h3>Export Data</h3>
-      <div class="button-group">
-        <button id="export-csv" class="btn btn-success" disabled>📊 CSV</button>
-        <button id="export-json" class="btn btn-success" disabled>📋 JSON</button>
-        <button id="export-xlsx" class="btn btn-success" disabled>📈 Excel</button>
-      </div>
-      <div class="form-group">
-        <input type="text" id="filename" placeholder="Filename (optional)" value="scraped-data">
+
+      <div class="section chart-display-section">
+        <h3>Interactive Chart Preview</h3>
+        <div class="chart-container">
+          <canvas id="chartCanvas" width="360" height="240"></canvas>
+        </div>
+        <div class="button-group" style="margin-top: 12px;">
+          <button id="export-png-btn" class="btn btn-success" disabled>💾 Export Chart as PNG</button>
+        </div>
       </div>
     </div>
     
@@ -94,10 +139,9 @@
       </div>
       <div id="progress-text">Processing...</div>
     </div>
-    
-    <!-- Help Section -->
-
+  </div>
   
+  <script src="vendor/chart.umd.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
